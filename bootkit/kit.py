@@ -19,6 +19,7 @@ import zipfile
 import zlib
 import vendor_sources
 import release_info
+import storage
 from pathlib import Path, PurePosixPath
 
 HERE = Path(__file__).resolve().parent
@@ -28,7 +29,7 @@ LOCK = HERE / "sources.lock.json"
 HOST_COMMANDS = ("make", "gcc", "g++", "perl", "tar", "gzip", "bzip2", "unzip",
                  "patch", "sed", "awk", "wget", "rsync", "file", "bc", "cpio")
 HOST_TARGETS = ("host-dtc", "host-uboot-tools", "host-mtools", "host-dosfstools",
-                "host-e2fsprogs", "host-genimage", "host-bootgen")
+                "host-e2fsprogs", "host-genimage", "host-bootgen", "host-kmod")
 
 
 def save_json(path, data):
@@ -731,13 +732,13 @@ def compress_gzip(source, archive):
                 decompressed_byte_compare=True)
 
 
-def deliver_image(image, compression=None, keep_raw=False):
+def deliver_image(image, compression=None, keep_raw=False, archive=None):
     image = Path(image)
     if compression is None:
         return image, None
     if compression != "gzip":
         raise ValueError("unsupported image compression")
-    archive = image.with_suffix(image.suffix + ".gz")
+    archive = Path(archive) if archive is not None else image.with_suffix(image.suffix + ".gz")
     report = compress_gzip(image, archive)
     if not keep_raw:
         image.unlink()
@@ -771,7 +772,7 @@ def write_distribution_records(output, result):
     return record
 
 
-def package_image(build_dir, rootfs_dir, output, compression=None, hardware_dir=None, keep_raw=False, rf_profile="ad9363a"):
+def package_image(build_dir, rootfs_dir, output, compression=None, hardware_dir=None, keep_raw=False, rf_profile="ad9363a", scratch_dir=None):
     if rf_profile not in ("ad9363a", "ad9361"):
         raise ValueError("unsupported RF profile")
     handoff = Path(hardware_dir).resolve() if hardware_dir is not None else HERE / "inputs/hardware"
@@ -807,7 +808,8 @@ def package_image(build_dir, rootfs_dir, output, compression=None, hardware_dir=
     if module != Path(kernel["zocl"]).read_bytes():
         raise ValueError("ZOCL changed since rootfs composition; recompose it")
     output = new_output(Path(output).resolve())
-    if shutil.disk_usage(output).free < rootfs.stat().st_size + 2 * 1024**3:
+    packaging = new_output(Path(scratch_dir).resolve()) if scratch_dir is not None else output
+    if shutil.disk_usage(packaging).free < rootfs.stat().st_size + 2 * 1024**3:
         raise ValueError("final image requires root partition size plus 2 GiB free")
     for source, name in ((handoff / manifest["files"]["fsbl"], "fsbl.elf"),
                          (handoff / manifest["files"]["bit"], "system.bit"),
@@ -837,10 +839,10 @@ def package_image(build_dir, rootfs_dir, output, compression=None, hardware_dir=
     fit = verify_fit_payloads(output)
     run(["mkimage", "-A", "arm", "-T", "script", "-C", "none", "-n", "LibreSDR SD boot", "-d", "boot.cmd", "boot.scr"], cwd=output, env=env, log=log)
     root_boot = verify_root_boot_policy(output, rootfs, host / "sbin/debugfs")
-    empty = new_output(output / "empty-root")
-    run(["genimage", "--rootpath", empty, "--tmppath", output / "genimage-tmp",
-         "--inputpath", output, "--outputpath", output, "--config", output / "genimage.cfg"], env=env, log=log)
-    image = output / "libresdr-pynq.img"
+    empty = new_output(packaging / "empty-root")
+    run(["genimage", "--rootpath", empty, "--tmppath", packaging / "genimage-tmp",
+         "--inputpath", output, "--outputpath", packaging, "--config", output / "genimage.cfg"], env=env, log=log)
+    image = packaging / "libresdr-pynq.img"
     with image.open("rb") as f:
         partitions = read_mbr(f.read(512))
     if [p["type"] for p in partitions] != [12, 131] or partitions[0]["active"] != 128:
@@ -849,7 +851,7 @@ def package_image(build_dir, rootfs_dir, output, compression=None, hardware_dir=
         f.seek(partitions[0]["start"] * 512)
         if f.read(512)[82:90] != b"FAT32   ":
             raise ValueError("final boot partition is not FAT32")
-    for p, payload in zip(partitions, (output / "boot.vfat", rootfs)):
+    for p, payload in zip(partitions, (packaging / "boot.vfat", rootfs)):
         verify_partition(image, payload, p)
     for name in ("BOOT.BIN", "image.ub", "boot.scr"):
         data = subprocess.check_output(["mtype", "-i", str(image) + "@@" + str(partitions[0]["start"] * 512), "::" + name], env=env)
@@ -858,7 +860,17 @@ def package_image(build_dir, rootfs_dir, output, compression=None, hardware_dir=
     boot_archive = package_boot_files(output)
     raw_bytes = image.stat().st_size
     # Default remains compressed-only; KEEP_RAW is for explicit raw writes.
-    image, compressed = deliver_image(image, compression, keep_raw)
+    # Scratch mode retains raw until all final records are durable. A failed
+    # compression or record write must leave the diagnosed inputs available.
+    image, compressed = deliver_image(image, compression, keep_raw or scratch_dir is not None,
+                                      output / "libresdr-pynq.img.gz" if compression else None)
+    if scratch_dir is not None and keep_raw:
+        # Explicit raw delivery stays at the documented OUT path.
+        raw = packaging / "libresdr-pynq.img"
+        destination = output / raw.name
+        if destination.exists() or destination.is_symlink():
+            raise FileExistsError(f"existing raw output preserved: {destination}")
+        shutil.move(raw, destination)
     result = dict(evidence="VERIFIED_IMAGE_ASSEMBLY", target="libresdr-rev5", release=release_info.metadata(), image=str(image),
                   bytes=image.stat().st_size, partitions=partitions, linux_audit=audit, uboot=uboot,
                   board_dtb_contract=dt_contract, rf_profile=rf_profile,
@@ -871,8 +883,49 @@ def package_image(build_dir, rootfs_dir, output, compression=None, hardware_dir=
                   card_write="NOT_PERFORMED_BY_BUILD", cold_boot="PENDING")
     save_json(output / "result.json", result)
     write_distribution_records(output, result)
+    if scratch_dir is not None:
+        storage.remove_generated(packaging, ("boot.vfat",) + (() if keep_raw else ("libresdr-pynq.img",)))
     print(json.dumps(result, indent=2))
     return result
+
+
+def package_tree(build_dir, view, output, scratch, hardware_dir=None, keep_raw=False, rf_profile="ad9363a"):
+    """Transient native ext4/FAT/raw, preserving diagnostics on every failure."""
+    import userspace
+    build_dir, view, output, scratch = (Path(p).resolve() for p in (build_dir, view, output, scratch))
+    work, root, tree = userspace.check_tree_view(view)
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(f"output already exists; preserved: {output}")
+    for other in (work, view, output, build_dir):
+        storage.require_disjoint(scratch, other)
+    storage.require_native(scratch)
+    capacity = storage.packaging_space(tree["size_mib"], scratch, output)
+    scratch = new_output(scratch)
+    save_json(scratch / "capacity.json", capacity)
+    save_json(scratch / "scratch.json", dict(schema=1, owner="package_tree", view=str(view),
+              output=str(output), state="STARTED", failure_policy="PRESERVE_ALL_REMAINING_FILES"))
+    try:
+        userspace.materialize_tree(view, build_dir, scratch / "rootfs")
+        result = package_image(build_dir, scratch / "rootfs", output, "gzip", hardware_dir,
+                               keep_raw, rf_profile, scratch_dir=scratch / "image")
+        # package_image completed filesystem, FIT, partition and gzip checks,
+        # then wrote the delivery records. Only now discard our ext4 copy.
+        storage.remove_generated(scratch / "rootfs", ("rootfs.ext4",))
+        partition_record = scratch / "rootfs/result.json"
+        rootfs_record = json.loads(partition_record.read_text())
+        rootfs_record["artifact_state"] = "TRANSIENT_PARTITION_REMOVED_AFTER_VERIFIED_FULL_IMAGE"
+        save_json(partition_record, rootfs_record)
+        result["storage"] = dict(mode="MAINTAINED_TREE_TRANSIENT_PARTITIONS", tree_view=str(view),
+                                 scratch=str(scratch), transient_partitions_removed=True,
+                                 active_tree_is_historical_snapshot=False)
+        save_json(output / "result.json", result)
+        save_json(scratch / "scratch.json", dict(schema=1, owner="package_tree", view=str(view),
+                  output=str(output), state="COMPLETE", retained="DIAGNOSTICS_ONLY"))
+        return result
+    except BaseException as error:
+        save_json(scratch / "failure.json", dict(evidence="PACKAGING_FAILED", error=str(error),
+                  recovery="Preserve this attempt; use a new RUN/SCRATCH_DIR and OUT with the unchanged tree view."))
+        raise
 
 
 def smoke(jobs=2, output=None):
@@ -941,6 +994,8 @@ def main():
     ap.add_argument("--build-dir", type=Path, help="Buildroot O= output; a native Linux filesystem is recommended under WSL")
     ap.add_argument("--rootfs-dir", type=Path, help="successful userspace.py compose output")
     ap.add_argument("--output", type=Path, help="new final image output directory")
+    ap.add_argument("--rootfs-tree", action="store_true", help="consume a compose-tree view; keep only the verified compressed image")
+    ap.add_argument("--scratch-dir", type=Path, help="new native Linux scratch directory; failed work is preserved")
     ap.add_argument("--compress", choices=("gzip",), help="deliver Etcher-compatible .img.gz; verify it before removing this build's raw image")
     ap.add_argument("--keep-raw", action="store_true", help="also retain the verified raw .img when compressing")
     ap.add_argument("--hardware-dir", type=Path, help="reviewed hardware handoff; default inputs/hardware is never replaced")
@@ -950,8 +1005,9 @@ def main():
         ap.error("--jobs must be between 1 and 8")
     # Small host dependencies may be unpacked locally; no system installation.
     if platform.system() == "Linux":
-        local = WORK / "host-deps/local"
-        entries = [str(p) for p in (local / "usr/bin", local / "bin") if p.is_dir()]
+        import hostdeps
+        local = hostdeps.deps_root() / "local"
+        entries = hostdeps.tool_paths(local)
         if entries:
             os.environ["PATH"] = ":".join(entries + [os.environ.get("PATH", "")])
     if args.command == "preflight":
@@ -979,7 +1035,15 @@ def main():
     elif args.command == "image":
         if args.rootfs_dir is None or args.output is None:
             ap.error("image requires --rootfs-dir and --output")
-        package_image(args.build_dir or WORK / "buildroot", args.rootfs_dir, args.output, args.compress, args.hardware_dir, args.keep_raw, args.rf_profile)
+        if args.rootfs_tree:
+            if args.scratch_dir is None or args.compress != "gzip":
+                ap.error("--rootfs-tree requires --scratch-dir and --compress gzip")
+            package_tree(args.build_dir or WORK / "buildroot", args.rootfs_dir, args.output,
+                         args.scratch_dir, args.hardware_dir, args.keep_raw, args.rf_profile)
+        else:
+            if args.scratch_dir is not None:
+                ap.error("--scratch-dir requires --rootfs-tree")
+            package_image(args.build_dir or WORK / "buildroot", args.rootfs_dir, args.output, args.compress, args.hardware_dir, args.keep_raw, args.rf_profile)
     else:
         smoke(args.jobs, args.build_dir)
     return 0

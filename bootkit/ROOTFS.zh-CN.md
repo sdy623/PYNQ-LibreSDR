@@ -63,8 +63,12 @@ AD9361 是软件驱动配置，保留原 1R1T、时钟和初始带宽；扩展�
 ## 镜像与恢复
 
 构建使用固定官方 PYNQ Jammy ARM 根分区，安装配套内核模块、ZOCL、IIO 库和本版策略。
-保留 Ubuntu/PYNQ 软件及每个包的许可证。生成镜像前清空通用 machine-id，移除 staging 中
-原有通用 SSH host key；板端启动时生成自己的 key，仓库不分发私钥。
+保留 Ubuntu/PYNQ 软件及每个包的许可证。主机只维护
+`~/pynq-libresdr/userspace/rootfs/` 一棵可编辑目录；版本目录存配置和活动链接，不是历史快照。
+默认封装时才生成临时 ext4，整卡完整验收后删除本次分区/raw；失败保留现场和日志。
+[存储与恢复](BUILD.zh-CN.md#一棵维护树不按版本复制)。
+生成镜像前清空通用 machine-id，移除维护树内官方归档原有的通用 SSH host key；
+板端启动时生成自己的 key，仓库不分发私钥。
 
 屏蔽以下通用启动服务：`bootpy.service`、`clear_pl_statefile.service`、`resizefs.service`。
 它们分别可能执行启动分区任意 Python、隐式重置 PL、重新划分 SD 分区；静态基座不沿用这些动作。

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bridge the Ubuntu 22.04 hardware producer and Ubuntu 24.04 software consumer."""
+"""Bridge the hardware producer and software consumer on the same host or across hosts."""
 import argparse
 import json
 from pathlib import Path

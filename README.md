@@ -53,8 +53,11 @@ running. Do not download an arbitrary PYNQ overlay while IIO owns the FPGA.
 
 ## Build the system
 
-The software build uses an Ubuntu 24.04 x86-64 host. Building the FPGA/PS7
-hardware separately requires Vivado/Vitis 2022.2; PetaLinux is not required.
+Use **one Ubuntu 22.04 x86-64 environment** for hardware and software.
+The separate FPGA/PS7 build requires Vivado/Vitis 2022.2; PetaLinux is not
+required. Ubuntu 24.04 remains supported by the software recipes for existing
+users, but a second distro is not required. Host tools are selected for their
+own Ubuntu release, not copied from another distro's compiled cache.
 Pinned source dependencies are Git submodules, not floating branch downloads.
 
 ```bash
@@ -67,8 +70,13 @@ make preflight
 
 Follow [the build recipe](bootkit/BUILD.md) to provide the matching hardware
 asset or build it from the pinned HDL, then generate a new image. Keep source
-trees and large build caches on a Linux filesystem. The build never writes a
-card or operates the board.
+trees and large build caches on a Linux filesystem. The default maintained
+rootfs is `~/pynq-libresdr/userspace/rootfs/`; named runs link to that active
+tree rather than duplicating it. Partition images and raw SD images are
+temporary: after complete validation, only `.img.gz` and small delivery and
+diagnostic files remain. WSL packaging requires an explicit backing-storage
+budget; see [storage and recovery](bootkit/BUILD.md#one-maintained-rootfs-not-a-copy-per-version).
+The build never writes a card or operates the board.
 
 The HDL keeps the history of [sdy623/hdl](https://github.com/sdy623/hdl), with
 the reviewed Rev.5 fixes applied in that repository rather than hidden in a

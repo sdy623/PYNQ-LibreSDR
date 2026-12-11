@@ -16,7 +16,9 @@ help:
 	  'make bootstrap                     Prepare pinned project-local host tools' \
 	  'make preflight                     Check Ubuntu host tools and available space' \
 	  'make import-hardware HARDWARE_ARCHIVE=... Import a reviewed release handoff' \
-	  'make image RUN=my-build            Build AD9361 rootfs and compressed full SD image' \
+	  'make prepare-tree BUILD_DIR=...     Update maintained rootfs from accepted components' \
+	  'make image RUN=my-build            Maintain one AD9361 rootfs tree; deliver .img.gz' \
+	  'WSL: set PACKAGING_BUDGET_GIB after checking native VHD backing capacity' \
 	  'make hardware TOOLCHAIN=/path      Separately rebuild approved HDL with Vivado 2022.2' \
 	  'make -C bootkit help               Show stages, cache paths, and recovery commands' \
 	  'See bootkit/BUILD.md for hardware inputs, source licenses, and release validation.'

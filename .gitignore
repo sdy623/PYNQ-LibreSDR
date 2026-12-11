@@ -5,6 +5,7 @@
 /bootkit/dist/
 /bootkit/inputs/hardware/
 /work/
+/rootfs
 /dist/
 /evidence/
 __pycache__/

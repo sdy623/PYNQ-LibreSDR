@@ -21,6 +21,23 @@
       "libfakeroot": "1.33-1",
       "unzip": "6.0-28ubuntu4.1",
       "cpio": "2.15+dfsg-1ubuntu2.1"
+    },
+    "ubuntu_jammy_amd64": {
+      "qemu-user-static": "1:6.2+dfsg-2ubuntu6.32",
+      "libtalloc2": "2.3.3-2build1",
+      "libtalloc-dev": "2.3.3-2build1",
+      "fakeroot": "1.28-1ubuntu1",
+      "libfakeroot": "1.28-1ubuntu1",
+      "unzip": "6.0-26ubuntu3.2",
+      "cpio": "2.13+dfsg-7ubuntu0.2",
+      "cmake": "3.22.1-1ubuntu1.22.04.2",
+      "cmake-data": {
+        "version": "3.22.1-1ubuntu1.22.04.2",
+        "architecture": "all"
+      },
+      "libarchive13": "3.6.0-1ubuntu1.9",
+      "libjsoncpp25": "1.9.5-3",
+      "librhash0": "1.4.2-1ubuntu1"
     }
   },
   "rootfs_build_inputs": [

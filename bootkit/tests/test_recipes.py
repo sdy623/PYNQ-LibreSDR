@@ -70,6 +70,10 @@ sys.exit(7 if name == os.environ.get("FAIL_STAGE") else 0)
         self.assertEqual(self.make("resume-rootfs").returncode, 0)
         self.assertEqual([c["name"] for c in self.calls()], ["guard", "resume-rootfs"])
 
+    def test_prepare_tree_reuses_components_without_recompiling(self):
+        self.assertEqual(self.make("prepare-tree", "BUILD_DIR=/accepted/view").returncode, 0)
+        self.assertEqual([c["name"] for c in self.calls()], ["guard", "prepare-tree"])
+
     def test_hardware_has_explicit_prepare_probe_build_export(self):
         self.assertEqual(self.make("hardware").returncode, 0)
         self.assertEqual([c["name"] for c in self.calls()],
@@ -113,13 +117,13 @@ class RecipeStateTests(unittest.TestCase):
         r.HERE.mkdir()
         (r.HERE.parent / "release.json").write_text("fixture\n")
         for name in ("Makefile", "recipes.py", "kit.py", "sources.lock.json", "hardware.py", "hardware_handoff.py",
-                     "hostdeps.py", "userspace.py", "rootfs.py", "rootfs_metadata.py", "discovery_bundle.py", "rf_compat.py", "vendor_sources.py", "release_info.py", "release_inventory.py"):
+                     "hostdeps.py", "userspace.py", "rootfs.py", "rootfs_metadata.py", "discovery_bundle.py", "rf_compat.py", "vendor_sources.py", "release_info.py", "release_inventory.py", "storage.py"):
             (r.HERE / name).write_text("fixture\n")
         tools = r.HERE.parent / "tools/pynq-lab"
         tools.mkdir(parents=True)
         for name in ("audit.py", "runtime.py"):
             (tools / name).write_text("fixture\n")
-        self.config = r.settings({"RUN": "fixture", "CACHE": str(self.root / "native-cache")})
+        self.config = r.settings({"RUN": "fixture", "CACHE": str(self.root / "native-cache"), "ROOTFS_DIR": str(self.root / "legacy-rootfs")})
         self.state = r.HERE / "work/recipes/fixture/software"
 
     def test_kernel_freeze_ignores_broken_hardware_and_mode_transition(self):

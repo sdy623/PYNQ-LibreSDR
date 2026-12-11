@@ -38,8 +38,9 @@ Jupyter 可单独关闭，Linux IIO 与 iiod 仍能工作。IIO 占用 FPGA 时�
 
 ## 构建
 
-软件构建使用 Ubuntu 24.04 x86-64。单独重建 FPGA/PS7 硬件需要 Vivado/Vitis 2022.2，
-不需要 PetaLinux。源码依赖由 Git submodules 固定到明确提交。
+统一使用 **一套 Ubuntu 22.04 x86-64** 维护硬件和软件。单独重建 FPGA/PS7
+需要 Vivado/Vitis 2022.2，不需要 PetaLinux。软件入口保留对已有 Ubuntu 24.04 用户的兼容，
+但不要求另维护第二套系统。主机工具按各发行版构建，不能搬用另一发行版编译的缓存。源码依赖由 Git submodules 固定到明确提交。
 
 ```bash
 git clone --recurse-submodules https://github.com/sdy623/PYNQ-LibreSDR.git
@@ -50,7 +51,11 @@ make preflight
 ```
 
 按[完整配方](bootkit/BUILD.zh-CN.md)导入配套硬件包，或从固定 HDL 构建，再生成新镜像。
-大源码和构建缓存应放在 Linux 文件系统；构建入口不会写卡或操作板卡。
+源码和构建缓存放在 Linux 文件系统。默认只维护
+`~/pynq-libresdr/userspace/rootfs/` 一棵 rootfs，版本目录链接到这棵活动树，不复制整套。
+分区镜像和 raw 整卡仅用于临时封装，完整验证后只保留 `.img.gz`、小型交付文件和诊断记录。
+WSL 封装必须明确承载盘的可用写入预算，见[存储与恢复](bootkit/BUILD.zh-CN.md#一棵维护树不按版本复制)。
+构建入口不会写卡或操作板卡。
 HDL 修复保留 [sdy623/hdl](https://github.com/sdy623/hdl) 的原始历史。
 
 ## 进一步阅读

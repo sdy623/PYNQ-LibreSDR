@@ -87,8 +87,17 @@ The composer installs the matching kernel modules, ZOCL, libiio/iiod,
 libad9361, pylibiio, pyadi-iio, and the release policy. It preserves the
 Ubuntu/PYNQ environment and per-package notices.
 
+The host maintains one editable rootfs directory at
+`~/pynq-libresdr/userspace/rootfs/`. Run views contain configuration and links,
+not another copy of that directory; they reference active content rather than
+historical snapshots. See [build storage and recovery](BUILD.md#one-maintained-rootfs-not-a-copy-per-version).
+The ext4 partition exists only during default image packaging, and is removed
+after the complete image passes validation. A failed attempt retains its
+remaining scratch files and logs.
+
 Before producing a distributable image, the composer clears the common
-machine ID and removes generic SSH host-key files from its new staging tree.
+machine ID and removes the official archive's generic SSH host-key files from
+the maintained build tree.
 SSH generates host keys on the device. No private keys are supplied by this
 repository.
 

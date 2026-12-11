@@ -19,13 +19,15 @@ import discovery_bundle
 import vendor_sources
 import release_info
 import release_inventory
+import storage
+import hostdeps
 
 HERE = Path(__file__).resolve().parent
-LOCAL = Path(os.environ.get("BOOTKIT_HOST_TOOLS", str(HERE / "work/host-deps/local")))
+LOCAL = Path(os.environ.get("BOOTKIT_HOST_TOOLS", str(hostdeps.deps_root() / "local")))
 
 
 def host_environment():
-    return dict(PATH=str(LOCAL / "usr/bin") + ":/usr/bin:/bin",
+    return dict(PATH=":".join(hostdeps.tool_paths(LOCAL) + ["/usr/bin", "/bin"]),
                 LD_LIBRARY_PATH=str(LOCAL / "usr/lib/x86_64-linux-gnu"),
                 LANG="C.UTF-8", HOME=str(Path.home()))
 
@@ -188,7 +190,7 @@ def cross_settings(root, host):
                "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_INSTALL_PREFIX=/usr/local",
                "-DCMAKE_SKIP_RPATH=ON"]
     env = kit.build_environment()
-    env["PATH"] = str(host / "bin") + ":" + env["PATH"]
+    env["PATH"] = ":".join([str(host / "bin"), *hostdeps.tool_paths(LOCAL), env["PATH"]])
     env["PKG_CONFIG_SYSROOT_DIR"] = str(root)
     env["PKG_CONFIG_LIBDIR"] = ":".join(str(root / x) for x in
         ("usr/local/lib/pkgconfig", "usr/lib/arm-linux-gnueabihf/pkgconfig", "usr/share/pkgconfig"))
@@ -266,8 +268,10 @@ def write_ext4(work, root, image, host, size_mib=8192, metadata=None):
 
 def target_metadata(work, root, overlay):
     """Rebuild target metadata by path, independent of stale fakeroot keys."""
-    pin = json.loads((HERE / "sources.lock.json").read_text())["rootfs"]["sha256"]
-    base = rootfs_metadata.archive_metadata(work, rootfs_input.fetch(), pin)
+    source = json.loads((HERE / "sources.lock.json").read_text())["rootfs"]
+    base = rootfs_metadata.cached_archive_metadata(work, source)
+    if base is None:
+        base = rootfs_metadata.archive_metadata(work, rootfs_input.fetch(), source["sha256"])
     return rootfs_metadata.staging_manifest(root, base, rootfs_metadata.tar_metadata(overlay))
 
 
@@ -278,7 +282,7 @@ def root_partition_scope(result):
     return result
 
 
-def compose(work, build_dir, output, size_mib=8192):
+def compose(work, build_dir, output, size_mib=8192, tree_only=False):
     work, build_dir = Path(work).resolve(), Path(build_dir).resolve()
     root = prepare(work)
     if json.loads((work / "state.json").read_text())["phase"] not in ("iio-built", "composed"):
@@ -291,8 +295,11 @@ def compose(work, build_dir, output, size_mib=8192):
     for tool in ("mke2fs", "debugfs", "e2fsck", "depmod"):
         if not (host / "sbin" / tool).is_file():
             raise ValueError(f"run kit.py host-tools --build-dir first; missing {tool}")
+    if tree_only:
+        storage.require_native(root)
+        storage.require_disjoint(Path(output), root)
     output = kit.new_output(Path(output).resolve())
-    if shutil.disk_usage(output).free < (size_mib + 2048) * 1024**2:
+    if not tree_only and shutil.disk_usage(output).free < (size_mib + 2048) * 1024**2:
         raise ValueError("root partition image needs its requested size plus 2 GiB reserve")
     # This pinned Ubuntu archive uses the standard relative merged-/usr link.
     # Refuse a different layout instead of following an absolute link on the host.
@@ -316,11 +323,61 @@ def compose(work, build_dir, output, size_mib=8192):
     image = output / "rootfs.ext4"
     manifest = target_metadata(work, root, overlay)
     rootfs_metadata.save(output / "target-metadata.json", manifest)
+    if tree_only:
+        (output / "rootfs").symlink_to(root, target_is_directory=True)
+        rootfs_metadata.save(output / "tree-state.json", storage.tree_state(root))
+        result = dict(evidence="VERIFIED_ROOTFS_TREE_PREPARED", tree=str(root), work_dir=str(work),
+                      size_mib=size_mib, kernel=kernel, userspace=runtime,
+                      view="LIVE_TREE_REFERENCE_NOT_A_HISTORICAL_SNAPSHOT", cold_boot="PENDING",
+                      ext4_validation="PENDING_IMAGE_PACKAGING")
+        kit.save_json(output / "result.json", result)
+        (output / "README.txt").write_text("This link references the maintained active rootfs. It is not a frozen historical rootfs.\n"
+            "Saved metadata/configuration describe preparation; changed tree content requires a new RUN.\n"
+            "Only the packaged image and its validation record freeze a release.\n")
+        return result
     write_ext4(work, root, image, host, size_mib, metadata=manifest)
     return validate_rootfs(work, build_dir, output, manifest, filesystem_checked=True)
 
 
-def validate_rootfs(work, build_dir, output, manifest, filesystem_checked=False):
+def check_tree_view(view):
+    """A view can reference live data; stale versions never silently repackage it."""
+    view = Path(view).resolve()
+    report = json.loads((view / "result.json").read_text())
+    if report.get("evidence") != "VERIFIED_ROOTFS_TREE_PREPARED":
+        raise ValueError("not a successfully prepared rootfs tree view")
+    work, root = Path(report["work_dir"]).resolve(), Path(report["tree"]).resolve()
+    if root != work / "rootfs" or not (view / "rootfs").is_symlink() or (view / "rootfs").resolve() != root:
+        raise ValueError("rootfs tree view was retargeted")
+    storage.require_native(root)
+    storage.check_tree_state(root, json.loads((view / "tree-state.json").read_text()))
+    return work, root, report
+
+
+def materialize_tree(view, build_dir, output):
+    """Make the one transient partition from a checked tree, without copying it."""
+    view, build_dir = Path(view).resolve(), Path(build_dir).resolve()
+    work, root, report = check_tree_view(view)
+    for other in (work, view, build_dir):
+        storage.require_disjoint(output, other)
+    storage.require_native(output)
+    output = kit.new_output(Path(output).resolve())
+    if (view / "zImage").read_bytes() != (build_dir / "images/zImage").read_bytes():
+        raise ValueError("kernel changed since tree preparation")
+    # Saved path ownership is authoritative; bind it to current host device IDs.
+    metadata = json.loads((view / "target-metadata.json").read_text())
+    manifest = rootfs_metadata.staging_manifest(root, metadata, {})
+    rootfs_metadata.save(output / "target-metadata.json", manifest)
+    for name in ("static-overlay.tar", "zImage", "kernel.config"):
+        shutil.copyfile(view / name, output / name)
+    image = output / "rootfs.ext4"
+    write_ext4(work, root, image, build_dir / "host", report["size_mib"], metadata=manifest)
+    check_tree_view(view)
+    result = validate_rootfs(work, build_dir, output, manifest, filesystem_checked=True, update_state=False)
+    check_tree_view(view)
+    return result
+
+
+def validate_rootfs(work, build_dir, output, manifest, filesystem_checked=False, update_state=True):
     """Read the real image before publishing either success receipt."""
     work, build_dir, output = Path(work), Path(build_dir), Path(output)
     root, host = work / "rootfs", build_dir / "host"
@@ -377,10 +434,11 @@ def validate_rootfs(work, build_dir, output, manifest, filesystem_checked=False)
         result["checks"].append("YURI_NETWORK_TIME_IDENTITY_READBACK")
         result["release"] = release_info.metadata()
     kit.save_json(output / "result.json", result)
-    kit.save_json(HERE / "work/rootfs-current.json", result)
-    state = json.loads((work / "state.json").read_text())
-    state["phase"] = "composed"
-    kit.save_json(work / "state.json", state)
+    if update_state:
+        kit.save_json(HERE / "work/rootfs-current.json", result)
+        state = json.loads((work / "state.json").read_text())
+        state["phase"] = "composed"
+        kit.save_json(work / "state.json", state)
     print(json.dumps(result, indent=2))
     return result
 
@@ -483,7 +541,7 @@ def remove_archive_host_keys(root):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("prepare", "fetch", "build", "compose", "resume-compose"))
+    parser.add_argument("command", choices=("prepare", "fetch", "build", "compose", "compose-tree", "resume-compose"))
     parser.add_argument("--work-dir", required=True, type=Path)
     parser.add_argument("--build-dir", type=Path, help="Buildroot output containing the pinned ARM cross compiler")
     parser.add_argument("--jobs", type=int, default=2)
@@ -509,7 +567,7 @@ def main():
             if args.command == "resume-compose":
                 resume_compose(args.work_dir, args.build_dir, args.output)
             else:
-                compose(args.work_dir, args.build_dir, args.output, args.size_mib)
+                compose(args.work_dir, args.build_dir, args.output, args.size_mib, tree_only=args.command == "compose-tree")
 
 
 if __name__ == "__main__":

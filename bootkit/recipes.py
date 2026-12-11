@@ -11,15 +11,17 @@ import subprocess
 import sys
 
 import kit
+import storage
 
 HERE = Path(__file__).resolve().parent
 HELP = """LibreSDR Rev.5 build recipes (run in Linux)
 
   make image RUN=my-build        Build software, rootfs and Etcher .img.gz + boot ZIP
   make kernel RUN=kernel-build   Kernel/ZOCL without a hardware handoff
-  make rootfs MODE=kernel RUN=k  Kernel + IIO/PYNQ root partition only
+  make rootfs MODE=kernel RUN=k  Prepare the maintained IIO/PYNQ tree; no ext4 copy
   make package RUN=repack BUILD_DIR=... ROOTFS_DIR=... OUT=...
                                 Package already accepted components without rebuilding
+  make prepare-tree RUN=... BUILD_DIR=/accepted/view  Prepare a view without recompiling
   make resume-rootfs RUN=...     Resume only an incomplete metadata-stage compose
   make test                     Run all tests with selected native build/rootfs
   make test-unit                Run host-only tests, without building dependencies
@@ -32,18 +34,24 @@ HELP = """LibreSDR Rev.5 build recipes (run in Linux)
   make hardware RUN=hw TOOLCHAIN=/path/to/Xilinx
                                 Ubuntu 22.04: r5 build and portable export
   make hardware-handoff RUN=sw HW_EXPORT=/workspace/export
-                                Ubuntu 24.04: kernel/DTC + PENDING review bundle
+                                Ubuntu 22.04 (24.04 compatible): kernel/DTC + review bundle
   make image RUN=release HARDWARE_DIR=/reviewed/bundle
                                 Consume a separately reviewed bundle; never overwrite it
 
 Individual stages: bootstrap preflight host-tools check-inputs software userspace
                    rootfs hardware-deps hardware-probe hardware-prepare hardware-build
                    hardware-export
-Variables: RUN=dev MODE=board JOBS=4 ROOTFS_SIZE=8192 (MiB), KEEP_RAW=0, RF_PROFILE=ad9363a, CACHE, BUILD_DIR,
-           USERSPACE_DIR, ROOTFS_DIR, OUT, HARDWARE_DIR; TOOLCHAIN, HW_DIR,
+Variables: RUN=dev MODE=board JOBS=4 ROOTFS_SIZE=8192 (MiB), KEEP_RAW=0, RF_PROFILE=ad9363a,
+           DATA_DIR, CACHE, BUILD_DIR, USERSPACE_DIR, ROOTFS_DIR, ROOTFS_FORMAT=tree,
+           SCRATCH_ROOT, SCRATCH_DIR, PACKAGING_BUDGET_GIB (required for WSL images),
+           OUT, HARDWARE_DIR; TOOLCHAIN, HW_DIR,
            HW_DEPS, HW_EXPORT, HANDOFF. Use make show-config to see resolved paths.
+One DATA_DIR/userspace/rootfs is maintained; RUN views link to live data, not snapshots.
+An explicitly supplied ROOTFS_DIR keeps the legacy partition-image contract unless
+ROOTFS_FORMAT=tree is also supplied. Native scratch is removed only after acceptance.
 Same RUN resumes unchanged successful stages. Changed source/config requires a new
-RUN and new output paths. No clean, card-write, QSPI or board-operation target.
+RUN/view and OUT, not another userspace tree. Failed scratch is retained; retry with
+new RUN/SCRATCH_DIR and OUT. No clean, card-write, QSPI or board-operation target.
 """
 
 
@@ -78,14 +86,20 @@ def settings(environment=None):
     rf_profile = env.get("RF_PROFILE", "ad9363a")
     if rf_profile not in ("ad9363a", "ad9361"):
         raise ValueError("RF_PROFILE must be ad9363a or ad9361")
-    cache = Path(env.get("CACHE", str(Path.home() / ".cache/libresdr-bootkit" / run))).expanduser().resolve()
-    defaults = dict(CACHE=cache, BUILD_DIR=cache / "buildroot", USERSPACE_DIR=cache / "userspace",
-        ROOTFS_DIR=HERE / "work" / ("rootfs-" + run), OUT=HERE / "dist" / ("libresdr-rev5-pynq-3.0.1-" + run),
+    cache = Path(env.get("CACHE", str(Path.home() / ".cache/pynq-libresdr"))).expanduser().resolve()
+    data = Path(env.get("DATA_DIR", str(Path.home() / "pynq-libresdr"))).expanduser().resolve()
+    scratch = Path(env.get("SCRATCH_ROOT", str(cache / "scratch"))).expanduser().resolve()
+    rootfs_format = env.get("ROOTFS_FORMAT", "image" if "ROOTFS_DIR" in env else "tree")
+    if rootfs_format not in ("tree", "image"):
+        raise ValueError("ROOTFS_FORMAT must be tree or image")
+    defaults = dict(DATA_DIR=data, CACHE=cache, BUILD_DIR=cache / "buildroot", USERSPACE_DIR=data / "userspace",
+        SCRATCH_ROOT=scratch, SCRATCH_DIR=scratch / run,
+        ROOTFS_DIR=data / "runs" / run / "rootfs", OUT=HERE / "dist" / ("libresdr-rev5-pynq-3.0.1-" + run),
         HARDWARE_DIR=HERE / "inputs/hardware", HW_DIR=cache / "hardware/rev5-r5",
         HW_DEPS=cache / "hardware-host-deps", HW_EXPORT=HERE / "work" / ("hardware-" + run),
         HANDOFF=HERE / "work" / ("handoff-" + run))
     config = {key: str(Path(env.get(key, str(value))).expanduser().resolve()) for key, value in defaults.items()}
-    config.update(RUN=run, MODE=mode, KEEP_RAW=keep_raw == "1", RF_PROFILE=rf_profile, JOBS=int(env.get("JOBS", "4")), ROOTFS_SIZE=int(env.get("ROOTFS_SIZE", "8192")),
+    config.update(RUN=run, MODE=mode, ROOTFS_FORMAT=rootfs_format, KEEP_RAW=keep_raw == "1", RF_PROFILE=rf_profile, JOBS=int(env.get("JOBS", "4")), ROOTFS_SIZE=int(env.get("ROOTFS_SIZE", "8192")),
                   TOOLCHAIN=str(Path(env["TOOLCHAIN"]).expanduser().resolve()) if env.get("TOOLCHAIN") else "")
     if not 1 <= config["JOBS"] <= 8 or config["ROOTFS_SIZE"] < 64:
         raise ValueError("JOBS must be 1..8; ROOTFS_SIZE must be at least 64 MiB")
@@ -118,7 +132,7 @@ def source_inputs(domain, config):
         if record:
             paths.append(handoff / record)
         return file_state(paths)
-    names = ["Makefile", "recipes.py", "kit.py", "rf_compat.py", "vendor_sources.py", "release_info.py", "release_inventory.py", "sources.lock.json"]
+    names = ["Makefile", "recipes.py", "kit.py", "rf_compat.py", "vendor_sources.py", "release_info.py", "release_inventory.py", "storage.py", "sources.lock.json"]
     names += ["hardware.py", "hardware_handoff.py"] if domain == "hardware" else [
         "hostdeps.py", "userspace.py", "rootfs.py", "rootfs_metadata.py", "discovery_bundle.py", "hardware.py", "hardware_handoff.py"]
     paths = [HERE / name for name in names]
@@ -135,7 +149,7 @@ def source_inputs(domain, config):
 def freeze(config, domain):
     state = HERE / "work/recipes" / config["RUN"] / domain
     keys = dict(hardware=("RUN", "CACHE", "HW_DIR", "HW_DEPS", "HW_EXPORT"),
-                software=("RUN", "CACHE", "BUILD_DIR", "USERSPACE_DIR", "ROOTFS_DIR", "OUT", "ROOTFS_SIZE", "KEEP_RAW", "RF_PROFILE", "HANDOFF", "HW_EXPORT"),
+                software=("RUN", "DATA_DIR", "CACHE", "BUILD_DIR", "USERSPACE_DIR", "ROOTFS_DIR", "ROOTFS_FORMAT", "SCRATCH_DIR", "OUT", "ROOTFS_SIZE", "KEEP_RAW", "RF_PROFILE", "HANDOFF", "HW_EXPORT"),
                 board=("RUN", "HARDWARE_DIR"))[domain]
     # JOBS changes scheduling, not output identity; changing it is safe on resume.
     snapshot = dict(config={k: config[k] for k in keys}, inputs=source_inputs(domain, config))
@@ -151,8 +165,11 @@ def require_host(version):
     if platform.system() != "Linux" or platform.machine() != "x86_64":
         raise ValueError("run these recipes on Linux amd64")
     release = platform.freedesktop_os_release()
-    if (release.get("ID"), release.get("VERSION_ID")) != ("ubuntu", version):
-        raise ValueError(f"this recipe host is Ubuntu {version} amd64")
+    versions = (version,) if isinstance(version, str) else tuple(version)
+    if release.get("ID") != "ubuntu" or release.get("VERSION_ID") not in versions:
+        raise ValueError(f"this recipe host is Ubuntu {' or '.join(versions)} amd64")
+    import hostdeps
+    hostdeps.require_python()
 
 
 def invoke(script, *arguments):
@@ -212,7 +229,14 @@ def guard_outputs(config, state, goals):
     out, rootfs = Path(config["OUT"]), Path(config["ROOTFS_DIR"])
     if goals & {"image", "all", "package"} and (out.exists() or out.is_symlink()) and not accepted(out, ("image", "package")):
         raise ValueError(f"existing image output preserved before building: {out}; choose a new RUN/OUT")
-    if goals & {"rootfs", "image", "all"} and (rootfs.exists() or rootfs.is_symlink()) and not accepted(rootfs, ("rootfs",)):
+    if config["ROOTFS_FORMAT"] == "tree" and goals & {"image", "all", "package"}:
+        scratch = Path(config["SCRATCH_DIR"])
+        if (scratch.exists() or scratch.is_symlink()) and not accepted(out, ("image", "package")):
+            raise ValueError(f"existing packaging scratch preserved: {scratch}; use a new RUN/SCRATCH_DIR and OUT")
+        if not accepted(out, ("image", "package")):
+            storage.require_native(scratch)
+            storage.packaging_space(config["ROOTFS_SIZE"], scratch, out)
+    if goals & {"rootfs", "prepare-tree", "image", "all"} and (rootfs.exists() or rootfs.is_symlink()) and not accepted(rootfs, ("rootfs",)):
         action = "use resume-rootfs for this RUN's recorded metadata failure" if (state / "rootfs-pending.json").exists() else "choose a new RUN/ROOTFS_DIR"
         raise ValueError(f"existing rootfs output preserved before building: {rootfs}; {action}")
     if goals & {"hardware-handoff", "handoff"}:
@@ -273,6 +297,10 @@ def run_recipe(name, config):
     path = lambda key: Path(config[key])
     build, user, rootfs, out = (path(k) for k in ("BUILD_DIR", "USERSPACE_DIR", "ROOTFS_DIR", "OUT"))
     jobs = config["JOBS"]
+    import hostdeps
+    local_tools = hostdeps.tool_paths()
+    if local_tools:
+        os.environ["PATH"] = ":".join(local_tools + [os.environ.get("PATH", "")])
     if name in ("test", "test-unit"):
         env = dict(os.environ)
         if name == "test":
@@ -288,7 +316,7 @@ def run_recipe(name, config):
         kit.run([sys.executable, "-B", "-m", "unittest", "discover", "-s", HERE / "tests", "-v"], env=env)
         return
     domain = "hardware" if name in ("hardware-deps", "hardware-probe", "hardware-prepare", "hardware", "hardware-export") else "software"
-    require_host("22.04" if domain == "hardware" else "24.04")
+    require_host("22.04" if domain == "hardware" else ("22.04", "24.04"))
     if name in ("check-inputs", "preflight"):
         if name == "preflight":
             missing = [tool for tool in ("cmake", "pkg-config", "dpkg-deb") if not shutil.which(tool)]
@@ -315,15 +343,18 @@ def run_recipe(name, config):
         # The common local prefix is intentionally shared; validate its pinned
         # receipt rather than recording mutable installation mtimes per RUN.
         import userspace
-        pins = read_json(HERE / "sources.lock.json")["host_userspace_tools"]
-        receipt = HERE / "work/host-deps/bootstrap-result.json"
-        if receipt.exists() and read_json(receipt).get("pins") == pins:
+        import hostdeps
+        all_pins = read_json(HERE / "sources.lock.json")["host_userspace_tools"]
+        profile = hostdeps.profile_key()
+        pins = hostdeps.selected_pins(all_pins, profile)
+        receipt = hostdeps.deps_root() / "bootstrap-result.json"
+        if receipt.exists() and hostdeps.receipt_matches(read_json(receipt), all_pins, profile):
             userspace.require_tools()
             print("REUSE bootstrap (matching pinned local tools)")
         else:
             invoke("hostdeps.py", "--work-dir", path("CACHE") / "bootstrap")
         if not (state / "bootstrap.json").exists():
-            kit.save_json(state / "bootstrap.json", dict(evidence="VERIFIED_RECIPE_BOOTSTRAP", pins=pins))
+            kit.save_json(state / "bootstrap.json", dict(evidence="VERIFIED_RECIPE_BOOTSTRAP", pins=pins, host_profile=profile))
     elif name == "host-tools":
         stage(state, name, lambda: invoke("kit.py", "host-tools", "--jobs", jobs, "--build-dir", build), lambda: host_outputs(build), ("bootstrap",), lambda: host_outputs(build))
     elif name in ("software", "kernel"):
@@ -341,7 +372,21 @@ def run_recipe(name, config):
                 raise ValueError("userspace phase is incomplete")
         stage(state, name, lambda: invoke("userspace.py", "build", "--work-dir", user, "--build-dir", build, "--jobs", jobs),
               [user / "arm-runtime.json", user / "rootfs/usr/local/sbin/iiod"], (upstream,), validate)
-    elif name in ("rootfs", "resume-rootfs"):
+    elif name in ("rootfs", "prepare-tree", "resume-rootfs"):
+        if name == "prepare-tree" and config["ROOTFS_FORMAT"] != "tree":
+            raise ValueError("prepare-tree requires ROOTFS_FORMAT=tree when an explicit ROOTFS_DIR is supplied")
+        if config["ROOTFS_FORMAT"] == "tree":
+            if name == "resume-rootfs":
+                raise ValueError("resume-rootfs is for legacy partition metadata failures; preserve the failed tree view and use a new RUN")
+            def validate_tree():
+                import userspace
+                userspace.check_tree_view(rootfs)
+            stage(state, "rootfs", lambda: invoke("userspace.py", "compose-tree", "--work-dir", user,
+                  "--build-dir", build, "--output", rootfs, "--size-mib", config["ROOTFS_SIZE"]),
+                  [rootfs / p for p in ("result.json", "tree-state.json", "target-metadata.json", "static-overlay.tar", "zImage", "kernel.config")],
+                  () if name == "prepare-tree" else ("userspace",), validate_tree,
+                  inputs=kernel_outputs(build) + [user / "state.json", user / "arm-runtime.json"] if name == "prepare-tree" else ())
+            return
         pending = state / "rootfs-pending.json"
         def action():
             dependency = file_state([state / "userspace.json"])
@@ -358,15 +403,24 @@ def run_recipe(name, config):
         stage(state, "rootfs", action, [rootfs / p for p in ("result.json", "rootfs.ext4", "zImage", "kernel.config")], ("userspace",),
               lambda: require_evidence(rootfs / "result.json", "VERIFIED_ROOTFS_IMAGE"))
     elif name in ("image", "package"):
-        inputs = [rootfs / p for p in ("result.json", "rootfs.ext4", "zImage", "kernel.config")]
+        tree_mode = config["ROOTFS_FORMAT"] == "tree"
+        files = ("result.json", "tree-state.json", "target-metadata.json", "static-overlay.tar", "zImage", "kernel.config") if tree_mode else ("result.json", "rootfs.ext4", "zImage", "kernel.config")
+        inputs = [rootfs / p for p in files]
         inputs += kernel_outputs(build) + [build / "images/libresdr.dtb", build / "images/u-boot"]
         extra = (["--keep-raw"] if config["KEEP_RAW"] else []) + ["--rf-profile", config["RF_PROFILE"]]
+        if tree_mode:
+            extra += ["--rootfs-tree", "--scratch-dir", path("SCRATCH_DIR")]
         outputs = [out / p for p in ("result.json", "artifacts.json", "SHA256SUMS", "libresdr-pynq.img.gz", "libresdr-boot-files.zip", "BOOT.BIN", "image.ub", "boot.scr")]
         if config["KEEP_RAW"]:
             outputs.append(out / "libresdr-pynq.img")
+        def validate_image():
+            require_evidence(out / "result.json", "VERIFIED_IMAGE_ASSEMBLY")
+            if tree_mode:
+                import userspace
+                userspace.check_tree_view(rootfs)
         stage(state, name, lambda: invoke("kit.py", "image", "--build-dir", build, "--rootfs-dir", rootfs, "--output", out,
               "--hardware-dir", path("HARDWARE_DIR"), "--compress", "gzip", *extra), outputs,
-              ("rootfs",) if name == "image" else (), lambda: require_evidence(out / "result.json", "VERIFIED_IMAGE_ASSEMBLY"), inputs)
+              ("rootfs",) if name == "image" else (), validate_image, inputs)
     elif name == "legal-info":
         base, native = kit.configure(jobs, build)
         kit.run(base + ["legal-info"], env=kit.build_environment(), log=native / "legal-info.log")

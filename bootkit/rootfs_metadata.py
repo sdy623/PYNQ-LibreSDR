@@ -49,6 +49,27 @@ def tar_metadata(archive):
     return result
 
 
+def cached_archive_metadata(work, source):
+    """Reuse retained header metadata from the identified pinned base.
+
+    A maintained tree has already been extracted from that verified archive.
+    Keeping its path metadata does not require keeping or re-downloading a
+    second compressed archive in every checkout. This is not a fresh digest
+    check of an absent archive; provenance remains the original cache record.
+    """
+    cache = Path(work) / "archive-path-metadata.json"
+    if not cache.exists():
+        return None
+    record = json.loads(cache.read_text())
+    identity = record.get("source", {})
+    if (identity.get("pin"), identity.get("bytes")) != (source["sha256"], source["bytes"]):
+        raise ValueError("retained archive path metadata belongs to another pinned base; preserved: " + str(cache))
+    paths = record.get("paths")
+    if not isinstance(paths, dict) or not paths:
+        raise ValueError("retained archive path metadata is incomplete: " + str(cache))
+    return paths
+
+
 def archive_metadata(work, archive, pin):
     """Cache headers of an already integrity-verified input, never an inode DB."""
     archive = Path(archive)

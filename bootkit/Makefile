@@ -1,14 +1,21 @@
-# Linux host entry. Native build directories belong to one named run.
+# Linux host entry. One maintained tree; named runs contain views and receipts.
 .DEFAULT_GOAL := help
 .NOTPARALLEL:
 SHELL := /bin/sh
 PYTHON ?= python3
 RUN ?= dev
 MODE ?= board
-CACHE ?= $(HOME)/.cache/libresdr-bootkit/$(RUN)
+DATA_DIR ?= $(HOME)/pynq-libresdr
+CACHE ?= $(HOME)/.cache/pynq-libresdr
 BUILD_DIR ?= $(CACHE)/buildroot
-USERSPACE_DIR ?= $(CACHE)/userspace
-ROOTFS_DIR ?= $(CURDIR)/work/rootfs-$(RUN)
+USERSPACE_DIR ?= $(DATA_DIR)/userspace
+# An explicit old ROOTFS_DIR keeps its partition-image contract.
+ifeq ($(origin ROOTFS_FORMAT),undefined)
+ROOTFS_FORMAT := $(if $(filter undefined,$(origin ROOTFS_DIR)),tree,image)
+endif
+ROOTFS_DIR ?= $(DATA_DIR)/runs/$(RUN)/rootfs
+SCRATCH_ROOT ?= $(CACHE)/scratch
+SCRATCH_DIR ?= $(SCRATCH_ROOT)/$(RUN)
 OUT ?= $(CURDIR)/dist/libresdr-rev5-pynq-3.0.1-$(RUN)
 HARDWARE_DIR ?= $(CURDIR)/inputs/hardware
 JOBS ?= 4
@@ -27,13 +34,17 @@ HANDOFF ?= $(CURDIR)/work/handoff-$(RUN)
 DISCOVERY_DIR ?= $(CURDIR)/work/iio-discovery-$(RUN)
 RX_ONLY_DIR ?= $(CURDIR)/work/rx-only-$(RUN)
 export RUN MODE CACHE BUILD_DIR USERSPACE_DIR ROOTFS_DIR OUT HARDWARE_DIR JOBS ROOTFS_SIZE
-export KEEP_RAW RF_PROFILE
+export KEEP_RAW RF_PROFILE DATA_DIR ROOTFS_FORMAT SCRATCH_ROOT SCRATCH_DIR
+# WSL packaging requires a caller-accounted backing capacity, not virtual df.
+ifneq ($(origin PACKAGING_BUDGET_GIB),undefined)
+export PACKAGING_BUDGET_GIB
+endif
 export HW_DIR HW_EXPORT HW_DEPS TOOLCHAIN HANDOFF
 export REQUESTED_GOALS := $(MAKECMDGOALS)
 DRIVER = "$(PYTHON)" -B recipes.py
 
 .PHONY: help show-config guard bootstrap preflight host-tools check-inputs software kernel kernel-only
-.PHONY: userspace rootfs resume-rootfs image package all test test-unit smoke hardware-deps hardware-probe
+.PHONY: userspace rootfs prepare-tree resume-rootfs image package all test test-unit smoke hardware-deps hardware-probe
 .PHONY: hardware-prepare hardware hardware-build hardware-export hardware-handoff handoff
 .PHONY: discovery-bundle rx-only-fix rf-boot-fix
 
@@ -63,6 +74,8 @@ endif
 	@$(DRIVER) userspace
 rootfs: userspace
 	@$(DRIVER) rootfs
+prepare-tree: guard
+	@$(DRIVER) prepare-tree
 resume-rootfs: guard
 	@$(DRIVER) resume-rootfs
 image: rootfs
