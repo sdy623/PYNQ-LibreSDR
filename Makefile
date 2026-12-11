@@ -36,3 +36,20 @@ export-hardware:
 	@$(PYTHON) -B bootkit/hardware_assets.py export --input "$(CURDIR)/bootkit/inputs/hardware" --output "$(HARDWARE_ARCHIVE)"
 %:
 	@$(MAKE) -C bootkit $@
+
+# Explicit corresponding-source collection; never part of normal image builds.
+SOURCE_WORK ?= $(CURDIR)/bootkit/work/release-sources
+SOURCE_PLAN ?= $(SOURCE_WORK)/ubuntu-complete.json
+SOURCE_OUT ?= $(OUT)/release-sources
+SOURCE_MAX_GIB ?= 5
+SOURCE_RESERVE_GIB ?= 4
+SOURCE_JOBS ?= 4
+.PHONY: release-source-plan release-source-fetch release-source-pack
+release-source-plan:
+	@test -n "$(SOURCE_INVENTORY)" || { echo 'Set SOURCE_INVENTORY to the composed rootfs-packages.json'; exit 2; }
+	@$(PYTHON) -B tools/release/ubuntu_sources.py plan --inventory "$(SOURCE_INVENTORY)" --cache "$(SOURCE_WORK)/indexes" --output "$(SOURCE_WORK)/ubuntu-plan.json"
+	@$(PYTHON) -B tools/release/resolve_launchpad.py --plan "$(SOURCE_WORK)/ubuntu-plan.json" --cache "$(SOURCE_WORK)/launchpad" --output "$(SOURCE_PLAN)"
+release-source-fetch:
+	@$(PYTHON) -B tools/release/ubuntu_sources.py fetch --plan "$(SOURCE_PLAN)" --output "$(SOURCE_OUT)/pool" --max-gib "$(SOURCE_MAX_GIB)" --reserve-gib "$(SOURCE_RESERVE_GIB)" --jobs "$(SOURCE_JOBS)"
+release-source-pack:
+	@$(PYTHON) -B tools/release/pack_sources.py --plan "$(SOURCE_PLAN)" --receipt "$(SOURCE_OUT)/pool/receipt.json" --pool-root "$(SOURCE_OUT)/pool" --output "$(SOURCE_OUT)/assets" --prefix sources-ubuntu --max-gib 1 --reserve-gib "$(SOURCE_RESERVE_GIB)"

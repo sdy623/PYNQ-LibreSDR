@@ -2,8 +2,8 @@
 
 First PYNQ-LibreSDR release candidate for **LibreSDR Rev.5**.
 The complete SD image is built and host-validated. This candidate has not yet
-been cold-booted on the board. Binary publication is pending completion of the
-root filesystem's corresponding-source delivery.
+been cold-booted on the board. Binary assets are staged in the draft release
+with their corresponding-source archives, package inventories and notices.
 
 ## Included
 
@@ -54,11 +54,25 @@ before use on an untrusted network. Keep unauthenticated IIO/mDNS services on a
 trusted local network. This release retains its pinned 2022-era Ubuntu base;
 it is not a current security-update rollup.
 
+## Corresponding-source delivery
+
+The candidate includes 10 pinned Git source archives, all **885** recorded
+Ubuntu source-package versions, and sources for **131** PYNQ venv distributions
+(128 extra deliveries plus three covered by the main Git archives). Ubuntu
+and extra Python sources are grouped into seven independent tar files, each
+below 1 GiB. Package versions, provenance, checksums and installed notices are
+in the source-coverage and archive manifests. The bundled SpeechRecognition
+FLAC files match its supplied upstream archive, which includes FLAC source
+and build instructions.
+
+Maintainers can reproduce source collection with `make release-source-plan`,
+`make release-source-fetch` and `make release-source-pack`; see
+`tools/release/README.md` for the Ubuntu and Python inputs.
+
 ## 中文
 
 这是 LibreSDR Rev.5 的首个 **Yuri 0.1.0-rc.1** 候选。整卡镜像已生成并通过
-主机侧完整校验，尚未对本候选做实板冷启动。公开二进制资产前仍需补齐 rootfs
-对应源码交付；源码仓库可独立使用。
+主机侧完整校验，尚未对本候选做实板冷启动。二进制资产和配套的对应源码、包清单、版权通知已放入预发布草稿；源码仓库已公开。
 
 默认 AD9361 软件配置，保留 1R1T 硬件；DHCP 优先，直连使用 IPv4 链路本地地址，
 无租约时经冲突检查增加 **192.168.1.10/24**。包含 Avahi/SDR++ 设备发现、DDS
@@ -72,3 +86,5 @@ Yuri 发行身份。Jupyter 可单独停用，不影响静态 IIO 接收。
 文件系统、全部分区、实际启动文件及完整解压逐字节比较均通过；实板启动、网络发现、
 接收性能和持续 IQ 传输仍待验。初始账号/密码为 `xilinx` / `xilinx`，请在不可信网络
 使用前更改；IIO 服务只用于可信本地网络。
+
+配套源码包括 10 个固定 Git 归档、885 个 Ubuntu 源版本和 131 个 PYNQ venv 包的对应来源；Ubuntu/Python 额外源码分为 7 份可独立解压的 tar，并附包清单、校验与许可证通知。显式 Make 发布入口见 `tools/release/README.zh-CN.md`。

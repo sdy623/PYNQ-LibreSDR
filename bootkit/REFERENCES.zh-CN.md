@@ -42,3 +42,5 @@ GitHub 自动生成的主仓库 ZIP 不含 submodule 内容。提供对应源码
 只有原始 rootfs 的二进制下载地址或几个上游仓库链接，不能代替全部 Ubuntu 包的对应源码。
 
 源码仓库就绪与二进制源码/许可材料就绪是两项检查。未完成的部分保留为待办，不以“预发布”代替。
+
+可选的[对应源码收集配方](../tools/release/README.zh-CN.md)直接消费构建器包清单，准备固定 Ubuntu/Python 源码资产；与普通 `make image` 分开。

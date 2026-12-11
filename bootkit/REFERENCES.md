@@ -69,3 +69,5 @@ list of eight upstream repositories is not a complete source set for Ubuntu.
 Source-repository readiness and binary-source coverage are separate release
 checks. Do not publish unfinished binary compliance as complete, or promise
 a source-offer arrangement that the maintainer has not adopted.
+
+The optional [corresponding-source collector](../tools/release/README.md) consumes the composer package inventory and prepares exact Ubuntu/Python source assets. It is separate from `make image`.
