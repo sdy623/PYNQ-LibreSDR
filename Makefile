@@ -13,6 +13,7 @@ export RUN RF_PROFILE OUT
 help:
 	@printf '%s\n' 'PYNQ-LibreSDR $(RELEASE_VERSION) (Yuri)' \
 	  'make sources                       Initialize exact pinned dependencies in vendor/' \
+	  'make bootstrap                     Prepare pinned project-local host tools' \
 	  'make preflight                     Check Ubuntu host tools and available space' \
 	  'make import-hardware HARDWARE_ARCHIVE=... Import a reviewed release handoff' \
 	  'make image RUN=my-build            Build AD9361 rootfs and compressed full SD image' \

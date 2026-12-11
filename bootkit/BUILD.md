@@ -11,6 +11,7 @@ git clone --recurse-submodules https://github.com/sdy623/PYNQ-LibreSDR.git
 cd PYNQ-LibreSDR
 make help
 make check-sources
+make bootstrap RUN=yuri-lab01
 make preflight
 make import-hardware HARDWARE_ARCHIVE=/path/to/libresdr-rev5-r5-hardware.tar.gz
 make image RUN=yuri-lab01 JOBS=4
@@ -30,7 +31,7 @@ The default partitions are 256 MiB FAT32 plus 8 GiB ext4. Use a card of at least
 
 ### Host requirements and storage
 
-Use `make preflight` for the exact missing tools. The host needs GNU make, Python 3.12, GCC/G++, tar, patch, rsync, wget, bc, cpio, CMake, pkg-config, and dpkg-deb. The bootstrap prepares pinned PRoot/QEMU/fakeroot in a project-local prefix; it does not replace system packages or Python.
+Use `make preflight` for the exact missing tools. The host needs GNU make, Python 3.12, GCC/G++, tar, patch, rsync, wget, bc, CMake, pkg-config, dpkg-deb and working Ubuntu 24.04 package indexes. Run `make bootstrap RUN=<your-run>` once before preflight: it downloads and unpacks pinned cpio/unzip, QEMU, fakeroot and talloc packages, then builds the pinned PRoot source in a project-local prefix. It does not apt-install packages or replace system Python. Build commands automatically use that prefix. If preflight reports missing cpio/unzip, run bootstrap first.
 
 Reserve at least **40 GiB** for a full source build, plus the pinned source checkouts. A repack of accepted components needs less. `OUT` and `ROOTFS_DIR` may be on a separate output volume; compilation and the expanded userspace should remain on native Linux storage:
 

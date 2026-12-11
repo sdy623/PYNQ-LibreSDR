@@ -15,6 +15,7 @@ git clone --recurse-submodules https://github.com/sdy623/PYNQ-LibreSDR.git
 cd PYNQ-LibreSDR
 make help
 make check-sources
+make bootstrap RUN=yuri-lab01
 make preflight
 make import-hardware HARDWARE_ARCHIVE=/path/to/libresdr-rev5-r5-hardware.tar.gz
 make image RUN=yuri-lab01 JOBS=4
@@ -38,8 +39,10 @@ IIO 用户态、PYNQ 根分区和 MBR/FAT32/ext4 压缩整卡。不会调用 Viv
 ## 主机依赖与空间
 
 用 `make preflight` 检查实际缺项。主机需要 GNU make、Python 3.12、GCC/G++、tar、patch、
-rsync、wget、bc、cpio、CMake、pkg-config 和 dpkg-deb。固定 PRoot/QEMU/fakeroot 在项目局部
-目录准备，不替换系统 Python 或软件包。
+rsync、wget、bc、CMake、pkg-config、dpkg-deb 及可用的 Ubuntu 24.04 软件包索引。首次先执行
+`make bootstrap RUN=<你的构建名>`：下载并解包固定 cpio/unzip、QEMU、fakeroot、talloc，
+从固定源码编译 PRoot，全部放在项目局部目录。它不执行 apt 安装，也不替换系统 Python。
+后续构建自动使用这一目录；若预检报告缺少 cpio/unzip，先运行 bootstrap。
 
 完整源码构建预留至少 **40 GiB**，另加固定源码 checkout；复用已验组件重新封装占用更少。
 编译和展开的用户态留在 Linux 存储，较大的根分区/镜像可以另选输出卷：

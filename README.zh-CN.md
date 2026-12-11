@@ -45,6 +45,7 @@ Jupyter 可单独关闭，Linux IIO 与 iiod 仍能工作。IIO 占用 FPGA 时�
 git clone --recurse-submodules https://github.com/sdy623/PYNQ-LibreSDR.git
 cd PYNQ-LibreSDR
 make help
+make bootstrap
 make preflight
 ```
 

@@ -61,6 +61,7 @@ Pinned source dependencies are Git submodules, not floating branch downloads.
 git clone --recurse-submodules https://github.com/sdy623/PYNQ-LibreSDR.git
 cd PYNQ-LibreSDR
 make help
+make bootstrap
 make preflight
 ```
 
