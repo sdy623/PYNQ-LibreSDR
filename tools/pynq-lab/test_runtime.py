@@ -8,15 +8,18 @@ from pathlib import Path
 from audit import ROOT, hardware, read_fdt
 from runtime import PROPERTIES, check, collect
 
-BUNDLE = json.loads(Path(__file__).with_name("bundles.json").read_text())[0]
-HW = hardware((ROOT / BUNDLE["files"]["hwh"]).read_bytes())
-NODES = read_fdt((ROOT / BUNDLE["files"]["dtb"]).read_bytes())
+MANIFEST = Path(__file__).with_name("bundles.json")
+BUNDLES = json.loads(MANIFEST.read_text()) if MANIFEST.is_file() else []
+BUNDLE = BUNDLES[0] if BUNDLES else None
+ARCHIVES_AVAILABLE = BUNDLE is not None and all(
+    (ROOT / BUNDLE["files"][key]).is_file() for key in ("hwh", "dtb"))
+ARCHIVE_REASON = "optional private January HWH/DT fixture is not included; supply bundles.json and its original files"
+HW = hardware((ROOT / BUNDLE["files"]["hwh"]).read_bytes()) if ARCHIVES_AVAILABLE else None
+NODES = read_fdt((ROOT / BUNDLE["files"]["dtb"]).read_bytes()) if ARCHIVES_AVAILABLE else None
 RX = "/fpga-axi@0/dma@7c400000"
 TX = "/fpga-axi@0/dma@7c420000"
 ADC = "/fpga-axi@0/cf-ad9361-lpc@79020000"
 DDS = "/fpga-axi@0/cf-ad9361-dds-core-lpc@79024000"
-SCRATCH = ROOT / "analysis/pynq-lab/runtime-test-fixtures"
-SCRATCH.mkdir(parents=True, exist_ok=True)
 
 
 def fixture():
@@ -33,6 +36,7 @@ def fixture():
                   scan={"out_voltage0_type":"le:s16/16>>0","out_voltage0_index":"0","out_voltage0_en":"0"})])
 
 
+@unittest.skipUnless(ARCHIVES_AVAILABLE, ARCHIVE_REASON)
 class RuntimeTests(unittest.TestCase):
     def codes(self, s):
         return [f["code"] for f in check(s, HW)["findings"]]
@@ -99,13 +103,6 @@ class RuntimeTests(unittest.TestCase):
         s=fixture();s["nodes"]={}
         self.assertIn("DT_MISSING",self.codes(s))
 
-    def test_collect_root_with_missing_sysfs(self):
-        with tempfile.TemporaryDirectory(dir=SCRATCH) as tmp:
-            r=collect(Path(tmp))
-            self.assertEqual(r["source"],"FIXTURE_SYSFS")
-            self.assertTrue(r["errors"])
-            self.assertEqual(r["nodes"],{})
-
     @unittest.skipUnless(os.name=="posix", "Linux sysfs names and symlinks require Linux")
     def test_collect_real_symlink_layout(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -148,6 +145,16 @@ class RuntimeTests(unittest.TestCase):
             self.assertEqual(check(collect(root),HW)["findings"],[])
             # Collection neither enables a buffer nor changes its length.
             self.assertEqual((root/"sys/devices/platform/iio:device0/buffer/enable").read_text(),"0\n")
+
+
+class CollectionTests(unittest.TestCase):
+    def test_collect_root_with_missing_sysfs(self):
+        # Public, self-contained collection failure test; no archive or board.
+        with tempfile.TemporaryDirectory() as tmp:
+            r=collect(Path(tmp))
+            self.assertEqual(r["source"],"FIXTURE_SYSFS")
+            self.assertTrue(r["errors"])
+            self.assertEqual(r["nodes"],{})
 
 
 if __name__=="__main__": unittest.main(verbosity=2)
