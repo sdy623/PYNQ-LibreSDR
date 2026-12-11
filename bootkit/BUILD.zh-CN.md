@@ -8,7 +8,7 @@
 
 ## 从零生成整卡镜像
 
-仓库、HDL 提交和硬件资产公开后，使用：
+源码仓库与 HDL 修复提交已公开；当前硬件包随预发布草稿保存，资产状态见发行说明。也可按下文从固定 HDL 重建硬件。取得配套硬件包后，使用：
 
 ```bash
 git clone --recurse-submodules https://github.com/sdy623/PYNQ-LibreSDR.git

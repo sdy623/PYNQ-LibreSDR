@@ -16,7 +16,7 @@ make import-hardware HARDWARE_ARCHIVE=/path/to/libresdr-rev5-r5-hardware.tar.gz
 make image RUN=yuri-lab01 JOBS=4
 ```
 
-The GitHub repository and hardware asset must be published before the download example is usable. For an existing checkout without initialized dependencies, use `make sources`. This populates only absent submodules at their locked commits; it never resets a modified checkout. The HDL dependency has to be published before the main repository's gitlink can be fetched.
+The source repository is public. For this candidate, the hardware archive is staged with the draft release; see the release notes for asset availability. You can also rebuild hardware from the pinned HDL as described below. For an existing checkout without initialized dependencies, use `make sources`. This populates only absent submodules at their locked commits; it never resets a modified checkout. The HDL dependency has to be published before the main repository's gitlink can be fetched.
 
 `make image` selects `ad9361` from the root `release.json`. It builds the native tools, Linux/U-Boot/ZOCL, IIO userspace, PYNQ root partition, and compressed MBR/FAT32/ext4 SD image. It does not run Vivado, access a board, or write a card. Running `make` alone displays help.
 

@@ -213,7 +213,7 @@
     "version": "202210.2.13.466",
     "commit": "f5505e402c2ca1ffe45eb6d3a9399b23a0dc8776",
     "url": "https://github.com/Xilinx/XRT/archive/f5505e402c2ca1ffe45eb6d3a9399b23a0dc8776.tar.gz",
-    "license": "GPL-2.0 and Apache-2.0",
+    "license": "Per component: Xilinx userspace Apache-2.0; ZOCL GPL-2.0 OR Apache-2.0; xocl/xclmgmt GPL-2.0; third-party files retain their own notices",
     "source_mode": "submodule",
     "path": "../vendor/xrt",
     "git_url": "https://github.com/Xilinx/XRT.git"

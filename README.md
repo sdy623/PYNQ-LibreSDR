@@ -6,7 +6,7 @@ A standalone SD-card system for **LibreSDR Rev.5**: static ADI FPGA design,
 Linux IIO, network SDR access, and an optional PYNQ/Jupyter environment.
 
 **0.1.0-rc.1 · Yuri** is a prerelease. Image validation and board acceptance
-are recorded separately in the release notes. The software stack uses PYNQ
+are recorded separately in [the release notes](RELEASE_NOTES.md). The software stack uses PYNQ
 3.0.1, Ubuntu 22.04 armhf, and ADI Linux 5.15.36.
 
 ## Connect and receive

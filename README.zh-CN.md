@@ -5,7 +5,7 @@
 面向 **LibreSDR Rev.5** 的独立 SD 卡系统：静态 ADI FPGA、Linux IIO、网络 SDR，
 以及可选的 PYNQ/Jupyter 环境。
 
-**0.1.0-rc.1 · Yuri** 是预发布版本。镜像文件验收与实板验收分别记录，
+**0.1.0-rc.1 · Yuri** 是预发布版本。镜像文件验收与实板验收见[发行说明](RELEASE_NOTES.md#中文)，
 软件基于 PYNQ 3.0.1、Ubuntu 22.04 armhf 和 ADI Linux 5.15.36。
 
 ## 接线后开始接收

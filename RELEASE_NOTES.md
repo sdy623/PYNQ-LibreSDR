@@ -1,0 +1,74 @@
+# Yuri 0.1.0-rc.1
+
+First PYNQ-LibreSDR release candidate for **LibreSDR Rev.5**.
+The complete SD image is built and host-validated. This candidate has not yet
+been cold-booted on the board. Binary publication is pending completion of the
+root filesystem's corresponding-source delivery.
+
+## Included
+
+- Static ADI FPGA design, Linux 5.15.36, PYNQ 3.0.1 / Ubuntu 22.04 armhf,
+  libiio 0.24, libad9361 and pyadi-iio.
+- AD9361 software driver profile; the retained hardware remains 1R1T.
+- DHCP first, IPv4 link-local for direct cables, and a conflict-checked
+  **192.168.1.10/24** compatibility address when no DHCP lease is available.
+- Avahi IIO discovery and the device label **LibreSDR Rev.5 (Yuri)**.
+- Four DDS scales zeroed before iiod starts; TX LO remains powered down.
+- Root initially mounted read-only for the normal filesystem check.
+- Initial time floor **2026-12-11 00:00:00 UTC**; later saved/NTP time wins.
+- Yuri OS release identity, optional Jupyter, English-first and Chinese docs.
+
+The HDL fixes are on `sdy623/hdl` branch `libresdr-yuri-r5`, commit
+`c3ed3038d5b35158a2f0009c1538cdb7fe8a7014`, preserving the original HDL history.
+Other source dependencies are pinned submodules. PetaLinux is not required;
+Vivado/Vitis 2022.2 is needed only to rebuild the hardware package.
+
+## Assets and checks
+
+| Asset | Use |
+|---|---|
+| `libresdr-pynq.img.gz` | Complete SD image: 2,077,501,801 bytes compressed; 8,859,418,624 bytes expanded. |
+| `libresdr-boot-files.zip` | Matching boot partition files, not a standalone system. |
+| `libresdr-rev5-r5-hardware.tar.gz` | Reviewed hardware handoff and FSBL/BSP notices. |
+| `release-acceptance.json` | Portable build evidence and board-validation status. |
+| Source archives and package/license inventories | Exact source revisions and redistribution records. |
+
+Use a card of at least **16 GB**. Back up the current card, write the complete
+compressed image, and finish the writer's verification step. Compression does
+not make verification optional. The build itself does not write a card.
+
+**VERIFIED:** read-only e2fsck; metadata for all 205,004 rootfs paths; ARM
+PYNQ/IIO imports; ARM systemd unit validation; FIT/DT AD9361 and root-ro policy;
+actual FAT boot files; complete partition payloads; and full gzip decompression
+compared byte-for-byte with the assembled image. Accepted r5 hardware and
+previously validated kernel/IIO builds were reused; Yuri rootfs and whole-card
+composition are new.
+
+**PENDING:** cold boot, actual DHCP/direct-link SDR++ discovery, DDS/TX startup
+state, ZOCL, RF reception/calibration and sustained IQ transfer on this image.
+Ethernet reset MIO46 versus schematic MIO9, device speed grade, external LVDS
+timing and ADI handshake CDC limits are documented in `bootkit/HARDWARE.md`.
+
+The initial Linux and Jupyter credentials are `xilinx` / `xilinx`. Change them
+before use on an untrusted network. Keep unauthenticated IIO/mDNS services on a
+trusted local network. This release retains its pinned 2022-era Ubuntu base;
+it is not a current security-update rollup.
+
+## 中文
+
+这是 LibreSDR Rev.5 的首个 **Yuri 0.1.0-rc.1** 候选。整卡镜像已生成并通过
+主机侧完整校验，尚未对本候选做实板冷启动。公开二进制资产前仍需补齐 rootfs
+对应源码交付；源码仓库可独立使用。
+
+默认 AD9361 软件配置，保留 1R1T 硬件；DHCP 优先，直连使用 IPv4 链路本地地址，
+无租约时经冲突检查增加 **192.168.1.10/24**。包含 Avahi/SDR++ 设备发现、DDS
+开机归零、根分区先只读检查、**2026-12-11 00:00:00 UTC** 初始时间下限，以及
+Yuri 发行身份。Jupyter 可单独停用，不影响静态 IIO 接收。
+
+完整 `.img.gz` 约 2.08 GB，解压约 8.86 GB；使用至少 **16 GB** 的卡。先备份原卡，
+写入完整压缩镜像后完成验证。启动 ZIP 不能代替整卡镜像。
+
+本版复用已接受的 r5 硬件与既有内核/IIO 编译产物，新建 rootfs 和整卡封装。
+文件系统、全部分区、实际启动文件及完整解压逐字节比较均通过；实板启动、网络发现、
+接收性能和持续 IQ 传输仍待验。初始账号/密码为 `xilinx` / `xilinx`，请在不可信网络
+使用前更改；IIO 服务只用于可信本地网络。
