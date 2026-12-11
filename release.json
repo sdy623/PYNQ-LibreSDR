@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "project": "PYNQ-LibreSDR",
+  "version": "0.1.0-rc.1",
+  "codename": "Yuri",
+  "release_date": "2026-12-11",
+  "initial_time_utc": "2026-12-11T00:00:00Z",
+  "status": "prerelease",
+  "board": "LibreSDR Rev.5",
+  "architecture": "armhf",
+  "rf_profile": "ad9361",
+  "pynq_version": "3.0.1",
+  "ubuntu_codename": "jammy",
+  "kernel_release": "5.15.36-libresdr-pynq",
+  "hardware_profile": "rev5-io-timing-r5"
+}

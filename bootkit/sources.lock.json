@@ -1,0 +1,268 @@
+{
+  "schema": 1,
+  "target": "libresdr",
+  "architecture": "arm",
+  "host_userspace_tools": {
+    "proot": {
+      "version": "5.3.1",
+      "commit": "99a8417521645c6d0b6d2b64a504bf27fea5d4da",
+      "url": "https://codeload.github.com/proot-me/proot/tar.gz/99a8417521645c6d0b6d2b64a504bf27fea5d4da",
+      "license": "GPL-2.0+",
+      "reason": "Ubuntu 5.1 fails guest statx path translation; reproduced with ARM Python",
+      "source_mode": "submodule",
+      "path": "../vendor/proot",
+      "git_url": "https://github.com/proot-me/proot.git"
+    },
+    "ubuntu_noble_amd64": {
+      "qemu-user-static": "1:8.2.2+ds-0ubuntu1.20",
+      "libtalloc2": "2.4.2-1build2",
+      "libtalloc-dev": "2.4.2-1build2",
+      "fakeroot": "1.33-1",
+      "libfakeroot": "1.33-1",
+      "unzip": "6.0-28ubuntu4.1",
+      "cpio": "2.15+dfsg-1ubuntu2.1"
+    }
+  },
+  "rootfs_build_inputs": [
+    {
+      "name": "libaio1",
+      "version": "0.3.112-13build1",
+      "architecture": "armhf",
+      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/liba/libaio/libaio1_0.3.112-13build1_armhf.deb",
+      "filename": "libaio1_0.3.112-13build1_armhf.deb",
+      "bytes": 6750,
+      "sha256": "6fe91744daa0f974905655c5076ca1e871f8b81b275e1dbec3abbe13ed5e5fef",
+      "kind": "deb"
+    },
+    {
+      "name": "libaio-dev",
+      "version": "0.3.112-13build1",
+      "architecture": "armhf",
+      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/liba/libaio/libaio-dev_0.3.112-13build1_armhf.deb",
+      "filename": "libaio-dev_0.3.112-13build1_armhf.deb",
+      "bytes": 21048,
+      "sha256": "19915d3a300e1472c1018cb6bff94cf64193d071214a48a4e0dd6a3ec9228742",
+      "kind": "deb"
+    },
+    {
+      "name": "setuptools",
+      "version": "65.5.1",
+      "url": "https://files.pythonhosted.org/packages/b6/40/353c051f77ee5618adaf1fd96f4f6bae9714ed0a22c7142c01c24eb77fe4/setuptools-65.5.1-py3-none-any.whl",
+      "filename": "setuptools-65.5.1-py3-none-any.whl",
+      "bytes": 1232712,
+      "sha256": "d0b9a8433464d5800cbe05094acf5c6d52a91bfac9b52bcfc4d41382be5d5d31",
+      "kind": "wheel"
+    },
+    {
+      "name": "avahi-daemon",
+      "version": "0.8-5ubuntu5",
+      "architecture": "armhf",
+      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/a/avahi/avahi-daemon_0.8-5ubuntu5_armhf.deb",
+      "filename": "avahi-daemon_0.8-5ubuntu5_armhf.deb",
+      "bytes": 64008,
+      "sha256": "d32a405beead0cb90f9b3c2cf92337539819c63beef0dba5864c0f39a9e31b7b",
+      "kind": "deb",
+      "group": "iio-discovery",
+      "depends": "libavahi-common3 (= 0.8-5ubuntu5), libavahi-core7 (= 0.8-5ubuntu5), libc6 (>= 2.34), libcap2 (>= 1:2.16), libdaemon0 (>= 0.14), libdbus-1-3 (>= 1.9.14), libexpat1 (>= 2.0.1), adduser, dbus (>= 0.60), lsb-base (>= 3.0-6), bind9-host | host",
+      "pre_depends": "init-system-helpers (>= 1.54~)",
+      "index_url": "https://ports.ubuntu.com/ubuntu-ports/dists/jammy/main/binary-armhf/Packages.xz"
+    },
+    {
+      "name": "libavahi-core7",
+      "version": "0.8-5ubuntu5",
+      "architecture": "armhf",
+      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/a/avahi/libavahi-core7_0.8-5ubuntu5_armhf.deb",
+      "filename": "libavahi-core7_0.8-5ubuntu5_armhf.deb",
+      "bytes": 78942,
+      "sha256": "035d23e78970e1b5887554d6f0bec52fef09c2776d6e3251c2330dc1db21e411",
+      "kind": "deb",
+      "group": "iio-discovery",
+      "depends": "libavahi-common3 (= 0.8-5ubuntu5), libc6 (>= 2.28)",
+      "pre_depends": "",
+      "index_url": "https://ports.ubuntu.com/ubuntu-ports/dists/jammy/main/binary-armhf/Packages.xz"
+    },
+    {
+      "name": "libdaemon0",
+      "version": "0.14-7.1ubuntu3",
+      "architecture": "armhf",
+      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/libd/libdaemon/libdaemon0_0.14-7.1ubuntu3_armhf.deb",
+      "filename": "libdaemon0_0.14-7.1ubuntu3_armhf.deb",
+      "bytes": 12480,
+      "sha256": "0112d2c84e6f7eb95eb3fd02d1ad3be10d4d669e1f2e7f8ee6313c94010eab28",
+      "kind": "deb",
+      "group": "iio-discovery",
+      "depends": "libc6 (>= 2.28)",
+      "pre_depends": "",
+      "index_url": "https://ports.ubuntu.com/ubuntu-ports/dists/jammy/main/binary-armhf/Packages.xz"
+    },
+    {
+      "name": "bind9-host",
+      "version": "1:9.18.1-1ubuntu1",
+      "architecture": "armhf",
+      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/b/bind9/bind9-host_9.18.1-1ubuntu1_armhf.deb",
+      "filename": "bind9-host_9.18.1-1ubuntu1_armhf.deb",
+      "bytes": 44272,
+      "sha256": "a55babfb32004765b27c75f18b876d3b4b6bcd9735dd1c3be3a175dfc39db9bf",
+      "kind": "deb",
+      "group": "iio-discovery",
+      "depends": "bind9-libs (= 1:9.18.1-1ubuntu1), libc6 (>= 2.34), libidn2-0 (>= 2.0.0)",
+      "pre_depends": "",
+      "index_url": "https://ports.ubuntu.com/ubuntu-ports/dists/jammy/main/binary-armhf/Packages.xz"
+    },
+    {
+      "name": "bind9-libs",
+      "version": "1:9.18.1-1ubuntu1",
+      "architecture": "armhf",
+      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/b/bind9/bind9-libs_9.18.1-1ubuntu1_armhf.deb",
+      "filename": "bind9-libs_9.18.1-1ubuntu1_armhf.deb",
+      "bytes": 1123544,
+      "sha256": "0908dc0fe6b99c49338b88fbae17ee2e9b5843053c2c273e39cc1320ef421db4",
+      "kind": "deb",
+      "group": "iio-discovery",
+      "depends": "libc6 (>= 2.34), libgssapi-krb5-2 (>= 1.17), libjson-c5 (>= 0.15), libkrb5-3 (>= 1.6.dfsg.2), liblmdb0 (>= 0.9.7), libmaxminddb0 (>= 1.3.0), libnghttp2-14 (>= 1.12.0), libssl3 (>= 3.0.0~~alpha1), libuv1 (>= 1.34.2), libxml2 (>= 2.7.4), zlib1g (>= 1:1.1.4)",
+      "pre_depends": "",
+      "index_url": "https://ports.ubuntu.com/ubuntu-ports/dists/jammy/main/binary-armhf/Packages.xz"
+    },
+    {
+      "name": "liblmdb0",
+      "version": "0.9.24-1build2",
+      "architecture": "armhf",
+      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/l/lmdb/liblmdb0_0.9.24-1build2_armhf.deb",
+      "filename": "liblmdb0_0.9.24-1build2_armhf.deb",
+      "bytes": 40254,
+      "sha256": "ea83220a5428186e663a105575741b5883e33e18d85ddf4bacc798cf90c6ed3d",
+      "kind": "deb",
+      "group": "iio-discovery",
+      "depends": "libc6 (>= 2.34)",
+      "pre_depends": "",
+      "index_url": "https://ports.ubuntu.com/ubuntu-ports/dists/jammy/main/binary-armhf/Packages.xz"
+    },
+    {
+      "name": "libmaxminddb0",
+      "version": "1.5.2-1build2",
+      "architecture": "armhf",
+      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/libm/libmaxminddb/libmaxminddb0_1.5.2-1build2_armhf.deb",
+      "filename": "libmaxminddb0_1.5.2-1build2_armhf.deb",
+      "bytes": 23154,
+      "sha256": "7ef3a78c6220872d6081e633e159b671fa06adeecf2d28be706fd371d6fdabb8",
+      "kind": "deb",
+      "group": "iio-discovery",
+      "depends": "libc6 (>= 2.33)",
+      "pre_depends": "",
+      "index_url": "https://ports.ubuntu.com/ubuntu-ports/dists/jammy/main/binary-armhf/Packages.xz"
+    },
+    {
+      "name": "iputils-arping",
+      "version": "3:20211215-1",
+      "architecture": "armhf",
+      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/i/iputils/iputils-arping_20211215-1_armhf.deb",
+      "filename": "iputils-arping_20211215-1_armhf.deb",
+      "bytes": 15452,
+      "sha256": "142da59afeb8f38cc407bfe01e41da2902ce0e3d15dddf65046cf61b12310ad2",
+      "kind": "deb",
+      "group": "yuri-network",
+      "depends": "libcap2-bin, libc6 (>= 2.34), libcap2 (>= 1:2.10)",
+      "pre_depends": "",
+      "index_url": "https://ports.ubuntu.com/ubuntu-ports/dists/jammy/main/binary-armhf/Packages.xz"
+    }
+  ],
+  "buildroot": {
+    "version": "2024.02.13",
+    "commit": "e687e3815f76c1c5ea9fb52b6558bedfe53ab117",
+    "url": "https://codeload.github.com/buildroot/buildroot/tar.gz/e687e3815f76c1c5ea9fb52b6558bedfe53ab117",
+    "license": "GPL-2.0; packages retain their licenses",
+    "source_mode": "submodule",
+    "path": "../vendor/buildroot",
+    "git_url": "https://github.com/buildroot/buildroot.git"
+  },
+  "linux": {
+    "version": "5.15.36 / ADI 2022_R2",
+    "commit": "cd7e20c430dc19df7c32610e9d5b494d8f313e07",
+    "url": "https://github.com/analogdevicesinc/linux/archive/cd7e20c430dc19df7c32610e9d5b494d8f313e07.tar.gz",
+    "license": "GPL-2.0",
+    "source_mode": "submodule",
+    "path": "../vendor/linux",
+    "git_url": "https://github.com/analogdevicesinc/linux.git"
+  },
+  "uboot": {
+    "commit": "a09d2660433d3d1ade6a14a82b21a13c2bbb3821",
+    "url": "https://github.com/Xilinx/u-boot-xlnx/archive/a09d2660433d3d1ade6a14a82b21a13c2bbb3821.tar.gz",
+    "license": "GPL-2.0+",
+    "source_mode": "submodule",
+    "path": "../vendor/uboot",
+    "git_url": "https://github.com/Xilinx/u-boot-xlnx.git"
+  },
+  "pynq": {
+    "version": "3.0.1",
+    "commit": "93ddd21ab623883590a8c8b07f0b157b2855da4b",
+    "sdist_url": "https://github.com/Xilinx/PYNQ/releases/download/v3.0.1/pynq-3.0.1.tar.gz",
+    "license": "BSD-3-Clause",
+    "source_mode": "submodule",
+    "path": "../vendor/pynq",
+    "git_url": "https://github.com/Xilinx/PYNQ.git"
+  },
+  "rootfs": {
+    "version": "jammy.arm.3.0.1",
+    "url": "https://download.amd.com/opendownload/xlnx/jammy.arm.3.0.1.gz",
+    "bytes": 1952579358,
+    "sha256": "9f130a83efaad0064e464860ba978a4360e5cd90677f9f85d3e5b471de929402",
+    "status": "VERIFIED_ARCHIVE_CONTENTS_TARGET_RUNTIME_PENDING",
+    "license": "per-package licenses in /usr/share/doc and upstream notices"
+  },
+  "xrt": {
+    "version": "202210.2.13.466",
+    "commit": "f5505e402c2ca1ffe45eb6d3a9399b23a0dc8776",
+    "url": "https://github.com/Xilinx/XRT/archive/f5505e402c2ca1ffe45eb6d3a9399b23a0dc8776.tar.gz",
+    "license": "GPL-2.0 and Apache-2.0",
+    "source_mode": "submodule",
+    "path": "../vendor/xrt",
+    "git_url": "https://github.com/Xilinx/XRT.git"
+  },
+  "iio_userspace": {
+    "status": "VERIFIED_ARM_BUILD_TARGET_RUNTIME_PENDING",
+    "libiio": {
+      "version": "0.24",
+      "commit": "c4498c27761d04d4ac631ec59c1613bfed079da5",
+      "url": "https://github.com/analogdevicesinc/libiio/archive/c4498c27761d04d4ac631ec59c1613bfed079da5.tar.gz",
+      "license": "LGPL-2.1+ library; GPL-2.0+ utilities; retain per-file notices",
+      "source_mode": "submodule",
+      "path": "../vendor/libiio",
+      "git_url": "https://github.com/analogdevicesinc/libiio.git"
+    },
+    "libad9361": {
+      "version": "0.2",
+      "commit": "8ac95f3325c18c2e34cd9cfd49c7b63d69a0a9d2",
+      "url": "https://github.com/analogdevicesinc/libad9361-iio/archive/8ac95f3325c18c2e34cd9cfd49c7b63d69a0a9d2.tar.gz",
+      "license": "LGPL-2.1+",
+      "source_mode": "submodule",
+      "path": "../vendor/libad9361",
+      "git_url": "https://github.com/analogdevicesinc/libad9361-iio.git"
+    },
+    "pyadi_iio": {
+      "version": "0.0.15",
+      "commit": "b8cbffe456d09d592d8c4b017aa8a1361da07bf5",
+      "url": "https://github.com/analogdevicesinc/pyadi-iio/archive/b8cbffe456d09d592d8c4b017aa8a1361da07bf5.tar.gz",
+      "license": "ADI BSD; use tied to Analog Devices components",
+      "source_mode": "submodule",
+      "path": "../vendor/pyadi_iio",
+      "git_url": "https://github.com/analogdevicesinc/pyadi-iio.git"
+    }
+  },
+  "hdl": {
+    "commit": "c3ed3038d5b35158a2f0009c1538cdb7fe8a7014",
+    "url": "https://github.com/sdy623/hdl/archive/c3ed3038d5b35158a2f0009c1538cdb7fe8a7014.tar.gz",
+    "tool": "Vivado 2022.2, only for a separately approved hardware build",
+    "status": "REVIEWED_R5_SOURCE_HARDWARE_RUNTIME_PENDING",
+    "license": "per-file ADIBSD / BSD-1-Clause / GPL / LGPL-3.0-or-later; retain upstream notices",
+    "source_mode": "submodule",
+    "path": "../vendor/hdl",
+    "git_url": "https://github.com/sdy623/hdl.git",
+    "base_commit": "5b9bcef97dec9202b1c5d43871a1ca2c543c0460",
+    "legacy_base_archive_url": "https://github.com/sdy623/hdl/archive/5b9bcef97dec9202b1c5d43871a1ca2c543c0460.tar.gz"
+  },
+  "references": {
+    "antsdr_pynq": "MicroPhase/antsdr-pynq@8468cb5f1e75211f58a1efe1fd123b60e2ce5bb1",
+    "meta_adi": "analogdevicesinc/meta-adi@3a5de5cf8f1cf4a0fe39a26cbcc6a292a0e5b654",
+    "tezuka": "F5OEO/tezuka_fw@49403b9899903cd740a6e0286af5f82098d51023"
+  }
+}

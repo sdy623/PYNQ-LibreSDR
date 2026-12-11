@@ -1,0 +1,30 @@
+From: LibreSDR bootkit maintainers
+Subject: [PATCH] util: use 256 KiB buffers for image copies
+
+The 4 KiB pread/pwrite loop incurs millions of host round trips when
+assembling a whole-card image on WSL's NTFS mount. Use a bounded 256 KiB
+buffer for copying and fallback zero-fill. Extent boundaries, partition
+offsets, sizes, sparse handling and short-write checks remain unchanged.
+
+Upstream-Status: Inappropriate [local WSL build performance]
+
+--- a/util.c
++++ b/util.c
+@@ -439,7 +439,7 @@
+ static int write_bytes(int fd, size_t size, off_t offset, unsigned char byte)
+ {
+ 	struct stat st;
+-	char buf[4096];
++	char buf[256 * 1024];
+ 
+ 	if (!size)
+ 		return 0;
+@@ -594,7 +594,7 @@
+ 		offset += len;
+ 		in_pos += len;
+ 		while (in_pos < ext->end && size > 0) {
+-			char buf[4096];
++			char buf[256 * 1024];
+ 			size_t now;
+ 			int r, w;
+ 

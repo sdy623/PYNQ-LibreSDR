@@ -1,0 +1,2 @@
+name: LIBRESDR_PYNQ
+desc: LibreSDR static ADI Linux boot components; PYNQ Ubuntu rootfs is assembled separately

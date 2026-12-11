@@ -1,0 +1,38 @@
+# No persistent environment or QSPI writes; FSBL owns initial PL loading.
+CONFIG_DEFAULT_DEVICE_TREE="libresdr"
+# Embed U-Boot's own reviewed DT in its ELF, rather than borrowing Linux's DT.
+CONFIG_OF_EMBED=y
+# CONFIG_OF_SEPARATE is not set
+# CONFIG_OF_BOARD is not set
+CONFIG_ENV_IS_NOWHERE=y
+# CONFIG_ENV_IS_IN_SPI_FLASH is not set
+# CONFIG_ENV_IS_IN_FAT is not set
+# CONFIG_ENV_IS_IN_MMC is not set
+CONFIG_USE_BOOTCOMMAND=y
+CONFIG_BOOTCOMMAND="if fatload mmc 0:1 0x03000000 boot.scr; then source 0x03000000; fi"
+CONFIG_BOOTDELAY=3
+CONFIG_FIT=y
+CONFIG_CMD_FAT=y
+CONFIG_CMD_MMC=y
+CONFIG_CMD_SOURCE=y
+# Xilinx virt defaults also enable NAND environment and SPL; this image uses FSBL.
+# CONFIG_ENV_IS_IN_NAND is not set
+# CONFIG_ENV_IS_IN_EEPROM is not set
+# CONFIG_ENV_IS_IN_EXT4 is not set
+# CONFIG_ENV_IS_IN_FLASH is not set
+# CONFIG_ENV_IS_IN_NVRAM is not set
+# CONFIG_ENV_IS_IN_REMOTE is not set
+# CONFIG_ENV_IS_IN_UBI is not set
+# CONFIG_SYS_REDUNDAND_ENVIRONMENT is not set
+# CONFIG_SPL is not set
+# CONFIG_USE_PREBOOT is not set
+CONFIG_OF_LIST="libresdr"
+# CONFIG_CMD_FPGA is not set
+# CONFIG_CMD_DFU is not set
+# CONFIG_CMD_THOR_DOWNLOAD is not set
+# CONFIG_EFI_CAPSULE_FIRMWARE_RAW is not set
+CONFIG_PHY_REALTEK=y
+CONFIG_NET_RANDOM_ETHADDR=y
+# SD FIT boot does not use UEFI capsule updates or its GnuTLS host utility.
+# CONFIG_EFI_RUNTIME_UPDATE_CAPSULE is not set
+# CONFIG_TOOLS_MKEFICAPSULE is not set

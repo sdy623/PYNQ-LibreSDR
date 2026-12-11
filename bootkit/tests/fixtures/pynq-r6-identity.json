@@ -1,0 +1,52 @@
+{
+  "source": "pynq-bootkit/work/rootfs-rev5-20261211/rootfs.ext4",
+  "source_bytes": 8589934592,
+  "evidence": "VERIFIED_DEBUGFS_READONLY",
+  "effective_r6": "root partition reused unchanged; work/r6-fsck-20261211/acceptance.json",
+  "etc_os_release_symlink": "../usr/lib/os-release",
+  "os_release_text": "NAME=\"PynqLinux\"\nVERSION=\"3.0 (Belfast)\"\nID=pynqlinux\nID_LIKE=ubuntu\nPRETTY_NAME=\"PynqLinux, based on Ubuntu 22.04\"\nVERSION_ID=\"3.0\"\nHOME_URL=\"https://www.pynq.io/\"\nSUPPORT_URL=\"https://discuss.pynq.io/\"\nBUG_REPORT_URL=\"https://www.pynq.io\"\nPRIVACY_POLICY_URL=\"https://www.pynq.io\"\nVERSION_CODENAME=Belfast\nUBUNTU_CODENAME=jammy\n",
+  "lsb_release_text": "DISTRIB_ID=pynqlinux\nDISTRIB_RELEASE=v2.7\nDISTRIB_CODENAME=Belfast\nDISTRIB_DESCRIPTION=\"PYNQ Linux, based on Ubuntu 22.04\"\n",
+  "packages": {
+    "base-files": {
+      "Package": "base-files",
+      "Status": "install ok installed",
+      "Architecture": "armhf",
+      "Version": "12ubuntu4"
+    },
+    "dpkg": {
+      "Package": "dpkg",
+      "Status": "install ok installed",
+      "Architecture": "armhf",
+      "Version": "1.21.1ubuntu2"
+    },
+    "libavahi-client3": {
+      "Package": "libavahi-client3",
+      "Status": "install ok installed",
+      "Architecture": "armhf",
+      "Version": "0.8-5ubuntu5"
+    },
+    "libavahi-common-data": {
+      "Package": "libavahi-common-data",
+      "Status": "install ok installed",
+      "Architecture": "armhf",
+      "Version": "0.8-5ubuntu5"
+    },
+    "libavahi-common3": {
+      "Package": "libavahi-common3",
+      "Status": "install ok installed",
+      "Architecture": "armhf",
+      "Version": "0.8-5ubuntu5"
+    },
+    "libc6": {
+      "Package": "libc6",
+      "Status": "install ok installed",
+      "Architecture": "armhf",
+      "Version": "2.35-0ubuntu3"
+    }
+  },
+  "dpkg_elf": {
+    "class": 1,
+    "machine": 40,
+    "flags": "0x5000400"
+  }
+}

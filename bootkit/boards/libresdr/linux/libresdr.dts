@@ -1,0 +1,260 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * LibreSDR Rev.5 static ADI/IIO + PYNQ.
+ * RF initialization values derived from ADI Linux 2022_R2
+ * zynq-adrv9364-z7020.dtsi, Copyright (C) 2016-2017 Analog Devices Inc.
+ * PS/PL mapping is from LibreSDR HWH, not the ADI carrier or AntSDR.
+ */
+/dts-v1/;
+#include "zynq-7000.dtsi"
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/interrupt-controller/irq.h>
+
+/ {
+    model = "LibreSDR Rev.5 static IIO/PYNQ";
+    compatible = "libresdr,rev5", "xlnx,zynq-7000";
+    interrupt-parent = <&intc>;
+    aliases {
+        serial0 = &uart0;
+        mmc0 = &sdhci0;
+        ethernet0 = &gem0;
+        spi0 = &spi0;
+    };
+    chosen {
+        stdout-path = "serial0:115200n8";
+        bootargs = "console=ttyPS0,115200 earlycon root=/dev/mmcblk0p2 ro rootwait net.ifnames=0";
+    };
+    memory@0 {
+        device_type = "memory";
+        reg = <0 0x40000000>;
+    };
+    ad936x_clkin: clock-ad936x {
+        compatible = "fixed-clock";
+        #clock-cells = <0>;
+        clock-frequency = <40000000>;
+        clock-output-names = "ad9364_ext_refclk";
+    };
+    reserved-memory {
+        #address-cells = <1>;
+        #size-cells = <1>;
+        ranges;
+        linux_cma: linux-cma {
+            compatible = "shared-dma-pool";
+            reusable;
+            size = <0x08000000>;
+            alignment = <0x00400000>;
+            linux,cma-default;
+        };
+    };
+    /* No fictitious register window or interrupt controller. Static PL only. */
+    zocl {
+        compatible = "xlnx,zocl";
+        status = "okay";
+    };
+    fpga_axi: fpga-axi {
+        compatible = "simple-bus";
+        #address-cells = <1>;
+        #size-cells = <1>;
+        ranges;
+        rx_dma: dma@7c400000 {
+            compatible = "adi,axi-dmac-1.00.a";
+            reg = <0x7c400000 0x1000>;
+            #dma-cells = <1>;
+            /* IRQ_F2P[13] -> GIC ID89 -> SPI57 (UG585). */
+            interrupts = <0 57 IRQ_TYPE_LEVEL_HIGH>;
+            clocks = <&clkc 15>;
+            adi,channels {
+                #size-cells = <0>;
+                #address-cells = <1>;
+                dma-channel@0 {
+                    reg = <0>;
+                    adi,source-bus-width = <64>;
+                    adi,source-bus-type = <2>;
+                    adi,destination-bus-width = <64>;
+                    adi,destination-bus-type = <0>;
+                };
+            };
+        };
+        tx_dma: dma@7c420000 {
+            compatible = "adi,axi-dmac-1.00.a";
+            reg = <0x7c420000 0x1000>;
+            #dma-cells = <1>;
+            /* IRQ_F2P[12] -> GIC ID88 -> SPI56 (UG585). */
+            interrupts = <0 56 IRQ_TYPE_LEVEL_HIGH>;
+            clocks = <&clkc 15>;
+            adi,channels {
+                #size-cells = <0>;
+                #address-cells = <1>;
+                dma-channel@0 {
+                    reg = <0>;
+                    adi,source-bus-width = <64>;
+                    adi,source-bus-type = <0>;
+                    adi,destination-bus-width = <64>;
+                    adi,destination-bus-type = <1>;
+                };
+            };
+        };
+        cf_ad936x_adc: cf-ad9361-lpc@79020000 {
+            compatible = "adi,axi-ad9361-6.00.a";
+            reg = <0x79020000 0x6000>;
+            dmas = <&rx_dma 0>;
+            dma-names = "rx";
+            spibus-connected = <&ad936x_phy>;
+        };
+        cf_ad936x_dac: cf-ad9361-dds-core-lpc@79024000 {
+            compatible = "adi,axi-ad9364-dds-6.00.a";
+            reg = <0x79024000 0x1000>;
+            clocks = <&ad936x_phy 13>;
+            clock-names = "sampl_clk";
+            dmas = <&tx_dma 0>;
+            dma-names = "tx";
+        };
+        axi_sysid_0: axi-sysid@45000000 {
+            compatible = "adi,axi-sysid-1.00.a";
+            reg = <0x45000000 0x10000>;
+        };
+    };
+};
+
+&clkc {
+    ps-clk-frequency = <50000000>;
+    /* Keep the FSBL-configured clocks; there is no Linux rate override. */
+};
+
+/* Match the approved 650 MHz CPU clock; do not request the SoC default 666667. */
+&cpu0 { operating-points = <650000 1000000 325000 1000000>; };
+&uart0 { status = "okay"; };
+&uart1 { status = "disabled"; };
+&sdhci0 {
+    status = "okay";
+    bus-width = <4>;
+    broken-cd;
+    disable-wp;
+};
+&gem0 {
+    status = "okay";
+    phy-mode = "rgmii-id";
+    phy-handle = <&ethernet_phy0>;
+    /* FSBL owns the approved Tezuka MIO46 reset choice; no second DT reset. */
+    ethernet_phy0: ethernet-phy@0 {
+        compatible = "ethernet-phy-ieee802.3-c22";
+        reg = <0>;
+    };
+};
+&usb0 {
+    status = "okay";
+    dr_mode = "otg";
+    /* ADI ci_hdrc creates its ULPI PHY and pulses this GPIO low/high. */
+    xlnx,phy-reset-gpio = <&gpio0 47 GPIO_ACTIVE_HIGH>;
+};
+&qspi { status = "disabled"; };
+
+/* One RX/TX channel; the AD9363A driver retains its specified RF limits. */
+&spi0 {
+	status = "okay";
+	ad936x_phy: ad9361-phy@0 {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		#clock-cells = <1>;
+		compatible = "adi,ad9363a";
+		reg = <0>;
+		spi-cpha;
+		spi-max-frequency = <10000000>;
+		clocks = <&ad936x_clkin>;
+		clock-names = "ad9364_ext_refclk";
+		clock-output-names = "rx_sampl_clk", "tx_sampl_clk";
+		adi,digital-interface-tune-skip-mode = <0>;
+		adi,pp-tx-swap-enable;
+		adi,pp-rx-swap-enable;
+		adi,rx-frame-pulse-mode-enable;
+		adi,lvds-mode-enable;
+		adi,lvds-bias-mV = <150>;
+		adi,lvds-rx-onchip-termination-enable;
+		adi,rx-data-delay = <4>;
+		adi,tx-fb-clock-delay = <7>;
+		adi,xo-disable-use-ext-refclk-enable;
+		adi,frequency-division-duplex-mode-enable;
+		adi,rx-rf-port-input-select = <0>; 
+		adi,tx-rf-port-input-select = <0>; 
+		adi,tx-attenuation-mdB = <89750>;
+		adi,tx-lo-powerdown-managed-enable;
+		adi,rf-rx-bandwidth-hz = <18000000>;
+		adi,rf-tx-bandwidth-hz = <18000000>;
+		adi,rx-synthesizer-frequency-hz = /bits/ 64 <2400000000>;
+		adi,tx-synthesizer-frequency-hz = /bits/ 64 <2450000000>;
+		adi,rx-path-clock-frequencies = <983040000 245760000 122880000 61440000 30720000 30720000>;
+		adi,tx-path-clock-frequencies = <983040000 122880000 122880000 61440000 30720000 30720000>;
+		adi,gc-rx1-mode = <2>;
+		adi,gc-rx2-mode = <2>;
+		adi,gc-adc-ovr-sample-size = <4>; 
+		adi,gc-adc-small-overload-thresh = <47>; 
+		adi,gc-adc-large-overload-thresh = <58>; 
+		adi,gc-lmt-overload-high-thresh = <800>; 
+		adi,gc-lmt-overload-low-thresh = <704>; 
+		adi,gc-dec-pow-measurement-duration = <8192>; 
+		adi,gc-low-power-thresh = <24>; 
+		adi,mgc-inc-gain-step = <2>;
+		adi,mgc-dec-gain-step = <2>;
+		adi,mgc-split-table-ctrl-inp-gain-mode = <0>;
+		adi,agc-attack-delay-extra-margin-us= <1>; 
+		adi,agc-outer-thresh-high = <5>; 
+		adi,agc-outer-thresh-high-dec-steps = <2>; 
+		adi,agc-inner-thresh-high = <10>; 
+		adi,agc-inner-thresh-high-dec-steps = <1>; 
+		adi,agc-inner-thresh-low = <12>; 
+		adi,agc-inner-thresh-low-inc-steps = <1>; 
+		adi,agc-outer-thresh-low = <18>; 
+		adi,agc-outer-thresh-low-inc-steps = <2>; 
+		adi,agc-adc-small-overload-exceed-counter = <10>; 
+		adi,agc-adc-large-overload-exceed-counter = <10>; 
+		adi,agc-adc-large-overload-inc-steps = <2>; 
+		adi,agc-lmt-overload-large-exceed-counter = <10>; 
+		adi,agc-lmt-overload-small-exceed-counter = <10>; 
+		adi,agc-lmt-overload-large-inc-steps = <2>; 
+		adi,agc-gain-update-interval-us = <1000>;  
+		adi,fagc-dec-pow-measurement-duration = <64>; 
+                adi,fagc-lp-thresh-increment-steps = <1>;
+                adi,fagc-lp-thresh-increment-time = <5>;
+                adi,fagc-energy-lost-stronger-sig-gain-lock-exit-cnt = <8>;
+                adi,fagc-final-overrange-count = <3>;
+                adi,fagc-gain-index-type-after-exit-rx-mode = <0>;
+                adi,fagc-lmt-final-settling-steps = <1>;
+                adi,fagc-lock-level = <10>;
+                adi,fagc-lock-level-gain-increase-upper-limit = <5>;
+                adi,fagc-lock-level-lmt-gain-increase-enable;
+                adi,fagc-lpf-final-settling-steps = <1>;
+                adi,fagc-optimized-gain-offset = <5>;
+                adi,fagc-power-measurement-duration-in-state5 = <64>;
+                adi,fagc-rst-gla-engergy-lost-goto-optim-gain-enable;
+                adi,fagc-rst-gla-engergy-lost-sig-thresh-below-ll = <10>;
+                adi,fagc-rst-gla-engergy-lost-sig-thresh-exceeded-enable;
+                adi,fagc-rst-gla-if-en-agc-pulled-high-mode = <0>;
+                adi,fagc-rst-gla-large-adc-overload-enable;
+                adi,fagc-rst-gla-large-lmt-overload-enable;
+                adi,fagc-rst-gla-stronger-sig-thresh-above-ll = <10>;
+                adi,fagc-rst-gla-stronger-sig-thresh-exceeded-enable;
+                adi,fagc-state-wait-time-ns = <260>;
+                adi,fagc-use-last-lock-level-for-set-gain-enable;
+		adi,rssi-restart-mode = <3>;
+		adi,rssi-delay = <1>; 
+		adi,rssi-wait = <1>; 
+		adi,rssi-duration = <1000>; 
+		adi,ctrl-outs-index = <0>;
+		adi,ctrl-outs-enable-mask = <0xFF>;
+		adi,temp-sense-measurement-interval-ms = <1000>;
+		adi,temp-sense-offset-signed = <0xCE>;
+		adi,temp-sense-periodic-measurement-enable;
+		adi,aux-dac-manual-mode-enable;
+		adi,aux-dac1-default-value-mV = <0>;
+		adi,aux-dac1-rx-delay-us = <0>;
+		adi,aux-dac1-tx-delay-us = <0>;
+		adi,aux-dac2-default-value-mV = <0>;
+		adi,aux-dac2-rx-delay-us = <0>;
+		adi,aux-dac2-tx-delay-us = <0>;
+		en_agc-gpios = <&gpio0 98 0>;
+		sync-gpios = <&gpio0 99 0>;
+		reset-gpios = <&gpio0 100 0>;
+		enable-gpios = <&gpio0 101 0>;
+		txnrx-gpios = <&gpio0 102 0>;
+	};
+};

@@ -1,0 +1,30 @@
+[submodule "vendor/buildroot"]
+	path = vendor/buildroot
+	url = https://github.com/buildroot/buildroot.git
+[submodule "vendor/linux"]
+	path = vendor/linux
+	url = https://github.com/analogdevicesinc/linux.git
+[submodule "vendor/uboot"]
+	path = vendor/uboot
+	url = https://github.com/Xilinx/u-boot-xlnx.git
+[submodule "vendor/pynq"]
+	path = vendor/pynq
+	url = https://github.com/Xilinx/PYNQ.git
+[submodule "vendor/xrt"]
+	path = vendor/xrt
+	url = https://github.com/Xilinx/XRT.git
+[submodule "vendor/hdl"]
+	path = vendor/hdl
+	url = https://github.com/sdy623/hdl.git
+[submodule "vendor/libiio"]
+	path = vendor/libiio
+	url = https://github.com/analogdevicesinc/libiio.git
+[submodule "vendor/libad9361"]
+	path = vendor/libad9361
+	url = https://github.com/analogdevicesinc/libad9361-iio.git
+[submodule "vendor/pyadi_iio"]
+	path = vendor/pyadi_iio
+	url = https://github.com/analogdevicesinc/pyadi-iio.git
+[submodule "vendor/proot"]
+	path = vendor/proot
+	url = https://github.com/proot-me/proot.git

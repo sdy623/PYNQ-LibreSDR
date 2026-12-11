@@ -1,0 +1,7 @@
+config BR2_PACKAGE_PYNQ_ZOCL
+	bool "PYNQ 3.0.1 ZOCL kernel module"
+	depends on BR2_LINUX_KERNEL
+	help
+	  XRT 202210.2.13.466 kernel module matching the official PYNQ 3.0.1
+	  board-agnostic user libraries. Rebuilt against this kernel, never
+	  copied from another board's module tree.

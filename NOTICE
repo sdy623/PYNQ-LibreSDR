@@ -1,0 +1,17 @@
+PYNQ-LibreSDR
+
+The root BSD-3-Clause license covers the independently written build,
+integration, validation, and documentation code in this repository.
+It does not relicense third-party code, firmware, packages, or design files.
+Upstream-derived patches remain subject to their upstream license terms.
+
+Pinned repositories under vendor/ retain their own copyright notices and
+licenses. The Ubuntu/PYNQ root filesystem contains separately licensed
+packages; consult their copyright files and the release source inventory.
+ADI HDL and pyadi-iio include component-specific licensing terms.
+
+PYNQ, AMD/Xilinx, Analog Devices, LibreSDR, and other upstream names identify
+the components used. This project is an independent integration.
+
+Proprietary Vivado/Vitis installations are not distributed with this project.
+See bootkit/REFERENCES.md and the release source inventory for provenance.

@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: GPL-2.0+
+/* LibreSDR Rev.5; independent SD-only U-Boot tree. FSBL initializes PS/PL. */
+/dts-v1/;
+#include "zynq-7000.dtsi"
+
+/ {
+    model = "LibreSDR Rev.5 static IIO/PYNQ";
+    compatible = "libresdr,rev5", "xlnx,zynq-7000";
+    aliases {
+        serial0 = &uart0;
+        mmc0 = &sdhci0;
+        ethernet0 = &gem0;
+    };
+    chosen {
+        stdout-path = "serial0:115200n8";
+    };
+    memory@0 {
+        device_type = "memory";
+        reg = <0 0x40000000>;
+    };
+};
+
+&clkc {
+    ps-clk-frequency = <50000000>;
+};
+
+&uart0 {
+    status = "okay";
+    u-boot,dm-pre-reloc;
+};
+
+&uart1 { status = "disabled"; };
+
+&sdhci0 {
+    status = "okay";
+    u-boot,dm-pre-reloc;
+    bus-width = <4>;
+    broken-cd;
+    disable-wp;
+};
+
+&gem0 {
+    status = "okay";
+    phy-mode = "rgmii-id";
+    phy-handle = <&ethernet_phy0>;
+    /* FSBL retains the user's Tezuka MIO46 reset choice. */
+    ethernet_phy0: ethernet-phy@0 {
+        compatible = "ethernet-phy-ieee802.3-c22";
+        reg = <0>;
+    };
+};
+
+/* Booting this card never exposes QSPI or loads PL again from U-Boot. */
+&qspi { status = "disabled"; };
+&usb0 { status = "disabled"; };

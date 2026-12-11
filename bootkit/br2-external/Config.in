@@ -1,0 +1,1 @@
+source "$BR2_EXTERNAL_LIBRESDR_PYNQ_PATH/package/pynq-zocl/Config.in"
