@@ -12,10 +12,9 @@ Once IPv4LL is present and no ordinary IPv4 address exists, a small timer-driven
 
 The timer first checks at 15 seconds after boot and then every 5 seconds after each check. DHCP/IPv4LL negotiation determines when fallback becomes usable; the timer does not impose a DHCP timeout. A DHCP lease arriving during an ARP probe is rechecked before assigning the secondary.
 
-- Automatic PC address: refresh SDR++ discovery; no manual PC address is required for IPv4LL.
-- Explicit compatibility address: a PC already configured on `192.168.1.0/24` can use `ip:192.168.1.10`.
+- Direct cable: configure the dedicated PC interface as `192.168.1.11/24` without a gateway, then refresh SDR++ or use `ip:192.168.1.10`. An APIPA-only PC cannot reach the advertised `192.168.1.10` compatibility address.
 - Hostname: `libresdr-yuri.local`, on clients supporting mDNS.
-- Jupyter: `http://<reachable-board-address>:9090`.
+- Jupyter: `http://jupyter.libresdr-yuri.local` (the existing HTTP endpoint redirects to 9090); `http://<reachable-board-address>:9090` also works.
 - IIO service: `_iio._tcp`, TCP 30431; mDNS uses UDP 5353.
 
 Use a trusted local network and change the image's default login password. A PC firewall or an isolated switch port can still prevent multicast discovery. Manually entering a reachable IIO URI distinguishes multicast discovery from IP connectivity.
@@ -36,7 +35,7 @@ cat /etc/pynq-libresdr-release
 uname -a
 ```
 
-The display name is `PYNQ-LibreSDR 0.1.0-rc.1 (Yuri)`. `ID=pynqlinux`, `VERSION_ID=3.0` and `UBUNTU_CODENAME=jammy` retain the PYNQ/Ubuntu base contract. `VARIANT_ID=pynq-libresdr`, `BUILD_ID` and the dedicated release file identify this distribution. `uname -a` includes the `libresdr-yuri` hostname and the real kernel release; module ABI names are not renamed.
+The display name is `PYNQ-LibreSDR 0.1.0-rc.2 (Yuri)`. `ID=pynqlinux`, `VERSION_ID=3.0` and `UBUNTU_CODENAME=jammy` retain the PYNQ/Ubuntu base contract. `VARIANT_ID=pynq-libresdr`, `BUILD_ID` and the dedicated release file identify this distribution. `uname -a` includes the `libresdr-yuri` hostname and the real kernel release; module ABI names are not renamed.
 
 ## Inspect a running board
 

@@ -1,3 +1,43 @@
+# Yuri 0.1.0-rc.2 — TX and Jupyter mDNS fix
+
+Root-filesystem-only prerelease for **LibreSDR Rev.5**. The rc.1 boot partition,
+FPGA, AD9361 FIT and Linux kernel are reused byte-for-byte.
+
+- Receive startup actively shuts down the TX LO; the original guard verifies
+  it, zeros and reads back all four DDS scales, and blocks iiod on failure.
+- Jupyter gets **`http://jupyter.libresdr-yuri.local`**. The existing HTTP
+  listener redirects to port 9090. The original `libresdr-yuri.local` name and
+  `_iio._tcp` announcement remain available for SDR++.
+- For direct Ethernet without DHCP, use `192.168.1.11/24` on the dedicated PC
+  interface (no gateway), against the board's `192.168.1.10/24` fallback.
+  IPv4LL alone cannot reach the advertised compatibility address.
+- Unknown board serial numbers stay blank. No new binary packages are included.
+
+Download `libresdr-pynq-yuri-0.1.0-rc.2.img.gz` (2,081,202,965 bytes compressed;
+8,859,418,624 bytes expanded). Back up your card, use an SD card of at least
+16 GB, and finish the writer's verification. Do not expose the system or its
+unauthenticated IIO service to untrusted networks.
+
+**Verified offline:** ext4 read-only check, full gzip readback, rootfs-path
+readback, and isolated Ethernet mDNS for both hostnames and the original IIO
+service. **Pending on this candidate:** card write, board cold boot, Windows
+SDR++ and Jupyter on the real direct link, RF and sustained IQ.
+
+The rootfs patch recipe and the full image recipe share the same runtime files.
+See [reproduction](https://github.com/sdy623/PYNQ-LibreSDR/blob/v0.1.0-rc.2/bootkit/releases/yuri-rc2/README.md).
+Corresponding sources and notices for the unchanged binary packages are attached
+alongside the image. See `source-coverage.json` and the separate source manifests.
+
+## 中文
+
+**Yuri 0.1.0-rc.2** 只修根分区，原启动分区、FPGA、内核和 AD9361 FIT 不变。
+每次开机先关闭 TX 本振，原保护读回确认并清零四路 DDS，再开放 IIO。
+Jupyter 可输入 `http://jupyter.libresdr-yuri.local`，不用手填端口；原 SDR++ 主机名和 IIO 通告保留。
+直连电脑专用网卡使用 `192.168.1.11/24`（无网关），对接板卡的 `192.168.1.10/24`。
+全镜像解压比对、ext4 只读检查及隔离 mDNS 联测通过；本候选尚未写卡或上板冷启动。
+
+---
+
 # Yuri 0.1.0-rc.1
 
 First PYNQ-LibreSDR release candidate for **LibreSDR Rev.5**.

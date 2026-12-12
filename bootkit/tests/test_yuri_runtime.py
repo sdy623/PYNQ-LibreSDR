@@ -127,7 +127,7 @@ class YuriOverlayTests(unittest.TestCase):
         self.assertEqual(release["ID"], "pynqlinux")
         self.assertEqual(release["VERSION_ID"], "3.0")
         self.assertEqual(release["UBUNTU_CODENAME"], "jammy")
-        self.assertEqual(release["PRETTY_NAME"], "PYNQ-LibreSDR 0.1.0-rc.1 (Yuri)")
+        self.assertEqual(release["PRETTY_NAME"], "PYNQ-LibreSDR 0.1.0-rc.2 (Yuri)")
         self.assertEqual(release["VARIANT_ID"], "pynq-libresdr")
         self.assertEqual(release["BUILD_ID"], yuri.release()["version"])
         self.assertEqual(json.loads(payload["etc/pynq-libresdr-release"]), yuri.release())
@@ -161,6 +161,8 @@ class YuriOverlayTests(unittest.TestCase):
                 self.assertNotIn(b"iface eth0", old)
                 self.assertEqual(archive.extractfile(rx_only.SCRIPT).read(), rx_only.payloads()[rx_only.SCRIPT])
                 self.assertIn(b"hw_model=LibreSDR Rev.5 (Yuri)\nhw_serial=\n", archive.extractfile("etc/libiio.ini").read())
+                for name, expected in yuri.patch_runtime_payloads().items():
+                    self.assertEqual(archive.extractfile(name).read(), expected)
                 for name, target in yuri.links().items():
                     self.assertTrue(members[name].issym())
                     self.assertEqual(members[name].linkname, target)

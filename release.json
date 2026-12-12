@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "project": "PYNQ-LibreSDR",
-  "version": "0.1.0-rc.1",
+  "version": "0.1.0-rc.2",
   "codename": "Yuri",
-  "release_date": "2026-12-11",
+  "release_date": "2026-12-12",
   "initial_time_utc": "2026-12-11T00:00:00Z",
   "status": "prerelease",
   "board": "LibreSDR Rev.5",

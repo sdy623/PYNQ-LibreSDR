@@ -5,7 +5,7 @@
 A standalone SD-card system for **LibreSDR Rev.5**: static ADI FPGA design,
 Linux IIO, network SDR access, and an optional PYNQ/Jupyter environment.
 
-**0.1.0-rc.1 · Yuri** is a prerelease. Image validation and board acceptance
+**0.1.0-rc.2 · Yuri** is a prerelease. Image validation and board acceptance
 are recorded separately in [the release notes](RELEASE_NOTES.md). The software stack uses PYNQ
 3.0.1, Ubuntu 22.04 armhf, and ADI Linux 5.15.36.
 
@@ -20,13 +20,14 @@ are recorded separately in [the release notes](RELEASE_NOTES.md). The software s
 3. Select the PlutoSDR source in SDR++, refresh devices, and select LibreSDR.
    The board advertises the IIO service through Avahi. You can also connect
    an IIO client explicitly with `ip:<board-address>`.
-4. Open `http://<board-address>:9090` for Jupyter. The `LibreSDR.ipynb` notebook
+4. Open `http://jupyter.libresdr-yuri.local` for Jupyter (or `http://<board-address>:9090`). The `LibreSDR.ipynb` notebook
    inspects the installed system without loading a different FPGA design.
 
 Ethernet first requests DHCP. Without a lease, the release provides a
-compatibility address, **192.168.1.10/24**, together with IPv4 link-local
-addressing for a directly connected computer using automatic addressing.
-Avahi discovers a reachable address; it is not a DHCP server.
+compatibility address **192.168.1.10/24** plus IPv4 link-local. For a direct
+cable, use **192.168.1.11/24** without a gateway on the PC's dedicated
+adapter. When Avahi advertises the compatibility address, a PC with only
+169.254/16 cannot reach it.
 
 The initial Linux account and Notebook password are `xilinx` / `xilinx`.
 Change both before using an untrusted network. IIO streaming and mDNS have no
@@ -37,7 +38,7 @@ login protection; do not expose them directly to the Internet.
 - **AD9361 driver profile:** software RX tuning range 70 MHz–6 GHz; the
   physical RF component and extended-band reception still require verification.
   The approved 1R1T, reference clocks, and initial sampling parameters remain.
-- **Receive-safe startup:** the TX LO stays powered down and four DDS scales
+- **Receive-safe startup:** the TX LO is powered down and four DDS scales
   are zeroed before iiod starts. A failed safety check prevents iiod startup.
 - **Network discovery:** Avahi advertises `_iio._tcp` on port 30431, with a
   device description compatible with SDR++ and libiio 0.24.

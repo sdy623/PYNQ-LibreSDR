@@ -93,7 +93,18 @@ def payloads():
     }
     result = {name: value.encode() for name, value in values.items()}
     result["usr/local/share/libresdr/network_fallback.py"] = (HERE / "network_fallback.py").read_bytes()
-    return result
+    return result | patch_runtime_payloads()
+
+
+def patch_runtime_payloads():
+    patch = HERE.parent / 'releases/yuri-rc2'
+    units = 'etc/systemd/system/'
+    return {
+        units + 'iiod.service.d/10-libresdr-tx-lo-off.conf': (patch / '10-libresdr-tx-lo-off.conf').read_bytes(),
+        units + 'avahi-daemon.service.d/20-jupyter-alias.conf': (patch / '20-jupyter-alias.conf').read_bytes(),
+        units + 'libresdr-jupyter-mdns.service': (patch / 'libresdr-jupyter-mdns.service').read_bytes(),
+        'usr/local/share/libresdr/jupyter_mdns.py': (patch / 'jupyter_mdns.py').read_bytes(),
+    }
 
 
 def links():

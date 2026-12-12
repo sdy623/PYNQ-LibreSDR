@@ -5,7 +5,7 @@
 面向 **LibreSDR Rev.5** 的独立 SD 卡系统：静态 ADI FPGA、Linux IIO、网络 SDR，
 以及可选的 PYNQ/Jupyter 环境。
 
-**0.1.0-rc.1 · Yuri** 是预发布版本。镜像文件验收与实板验收见[发行说明](RELEASE_NOTES.md#中文)，
+**0.1.0-rc.2 · Yuri** 是预发布版本。镜像文件验收与实板验收见[发行说明](RELEASE_NOTES.md#中文)，
 软件基于 PYNQ 3.0.1、Ubuntu 22.04 armhf 和 ADI Linux 5.15.36。
 
 ## 接线后开始接收
@@ -15,11 +15,12 @@
 2. 将合适的接收信号接入 RX1，接好网线并启动板卡。先使用可信局域网。
 3. 在 SDR++ 选择 PlutoSDR 接收源，刷新设备并选择 LibreSDR。板卡通过 Avahi
    通告 IIO 服务；也可以用 `ip:<板卡地址>` 明确连接。
-4. 访问 `http://<板卡地址>:9090` 打开 Jupyter。`LibreSDR.ipynb` 只检查系统，
+4. 访问 `http://jupyter.libresdr-yuri.local` 打开 Jupyter，也可使用 `http://<板卡地址>:9090`。`LibreSDR.ipynb` 只检查系统，
    不会下载其他 FPGA 设计。
 
-网口优先 DHCP；拿不到租约时提供兼容固定地址 **192.168.1.10/24**，并通过 IPv4
-链路本地地址支持电脑使用自动地址直连。Avahi 用于发现，不是 DHCP 服务器。
+网口优先 DHCP；没有租约时保留 IPv4 链路本地地址并提供兼容地址 **192.168.1.10/24**。
+直连电脑的专用网卡用 **192.168.1.11/24**，不填网关。板卡通告兼容地址时，只有
+169.254/16 的电脑不能直接到达它。
 
 初始 Linux 用户名和密码为 `xilinx / xilinx`，Notebook 密码为 `xilinx`。
 接入不可信网络前修改两处密码。IIO 数据流和 mDNS 没有登录保护，不要直接暴露到公网。

@@ -160,4 +160,4 @@ class RootMakeTests(unittest.TestCase):
             self.assertFalse((path/"bootkit/values").exists())
             result = subprocess.run(["make", "image"], cwd=path, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual((path/"bootkit/values").read_text().splitlines(), ["ad9361", "yuri-0.1.0-rc.1", str(path/"dist/0.1.0-rc.1-Yuri")])
+            self.assertEqual((path/"bootkit/values").read_text().splitlines(), ["ad9361", "yuri-0.1.0-rc.2", str(path/"dist/0.1.0-rc.2-Yuri")])
